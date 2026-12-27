@@ -339,7 +339,7 @@ function processQueues(){for(let o of s.objects){if(!o.queue)continue;while(o.qu
 function note(t){$('hint').textContent=t;if(sceneMode&&$('sceneNotice'))$('sceneNotice').textContent=t}
 function record(t){s.log.unshift(t);s.log=s.log.slice(0,8);note(t);save();refresh()}
 const threshold=l=>Math.round(60*Math.pow(l-1,1.55));
-const gate=l=>365*86400*Math.pow((l-1)/99,2.2);
+const gate=l=>180*(l-1);
 function level(){let l=1;while(l<100&&s.xp>=threshold(l+1)&&s.elapsed>=gate(l+1))l++;return l}
 function capacity(){return 250*Math.pow(2,(s.storageLevel||1)-1)}
 function used(){return Object.values(s.inv).reduce((a,n)=>a+n,0)}
@@ -526,7 +526,7 @@ function resetGame(){s=initial();normalizeWorld(s);normalizeSeeds(s);fillOrders(
 $('import').addEventListener('change',async e=>{try{let v=JSON.parse(await e.target.files[0].text());if(!valid(v))throw Error();if(confirm('Huidige boerderij vervangen door dit bestand?')){s=v;normalizeWorld(s);normalizeSeeds(s);tick();fillOrders();save();refresh();note('Boerderij geïmporteerd.')}}catch{note('Dit is geen geldig HighField-opslagbestand.')}e.target.value=''});
 function refresh(){
  let l=level(),pct=l===100?100:Math.min(100,100*(s.xp-threshold(l))/(threshold(l+1)-threshold(l)));
- $('stats').innerHTML='<div class="stat"><small>Boerderijlevel</small><strong>'+l+' / 100</strong><div class="bar"><i style="width:'+pct+'%"></i></div><small>'+Math.floor(s.xp)+' XP'+(l<100?' · '+threshold(l+1)+' nodig':' · eindlevel')+'</small></div><div class="stat"><small>Munten</small><strong>🪙 '+s.coins+'</strong></div><div class="stat"><small>Terrein</small><strong>'+s.land.length+' / '+N*N+'</strong><small>Grondvakken</small></div><div class="stat"><small>Volgend level</small><strong>'+(l===100?'Voltooid':s.elapsed>=gate(l+1)?'XP nodig':clock(gate(l+1)-s.elapsed))+'</strong><small>Minimumtijd</small></div>';
+ $('stats').innerHTML='<div class="stat"><small>Boerderijlevel · Dag '+(Math.floor(s.elapsed/180)+1)+'</small><strong>'+l+' / 100</strong><div class="bar"><i style="width:'+pct+'%"></i></div><small>'+Math.floor(s.xp)+' XP'+(l<100?' · '+threshold(l+1)+' nodig':' · eindlevel')+'</small></div><div class="stat"><small>Munten</small><strong>🪙 '+s.coins+'</strong></div><div class="stat"><small>Terrein</small><strong>'+s.land.length+' / '+N*N+'</strong><small>Grondvakken</small></div><div class="stat"><small>Volgend level</small><strong>'+(l===100?'Voltooid':s.elapsed>=gate(l+1)?'XP nodig':clock(gate(l+1)-s.elapsed))+'</strong><small>Minimumtijd</small></div>';
  $('pause').innerHTML=s.paused?'<span aria-hidden="true">▶</span><span class="buttonText"> Hervat</span>':'<span aria-hidden="true">⏸</span><span class="buttonText"> Pauze</span>';
  $('orders').innerHTML=s.orders.map(o=>'<div class="product"><span><b>'+names[o.key][1]+' '+names[o.key][0]+' · '+Math.min(qty(o.key),o.n)+'/'+o.n+'</b><small>'+o.reward+' 🪙 · '+o.xp+' XP</small></span><button '+''+' onclick="deliver('+o.id+')">Lever</button></div>').join('');
  $('log').innerHTML=s.log.map(t=>'<div class="line">'+String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</div>').join('');
