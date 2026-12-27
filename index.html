@@ -36,6 +36,7 @@ html,body{width:100%;height:100%;overflow:hidden;margin:0}body{background:#a3c28
 #dialog:has(.tradeWrap){width:min(760px,94vw)}.tradeWrap .tabs{position:sticky;top:0;background:var(--paper);padding:5px 0;z-index:1}.tradeWrap .product{gap:12px}.tradeWrap .product .row{justify-content:flex-end}
 @media(max-width:600px){.sceneTop,.sceneBottom{left:6px;right:6px}.scenePanel{padding:8px}.scenePanel h2{font-size:20px}}
 
+.compactFarmMenu{display:none}
 /* Aanraakschermen en smalle vensters */
 html{height:100%;-webkit-text-size-adjust:100%}body{height:100dvh}
 button,select{touch-action:manipulation}button:focus-visible,select:focus-visible{outline:3px solid #c18a32;outline-offset:2px}
@@ -116,11 +117,29 @@ button:focus-visible,select:focus-visible{outline:3px solid #bd8225;outline-offs
 .fishCard svg{width:100%;height:68px;background:linear-gradient(#d7ebdf,#b3d6c9);border-radius:8px}
 .fishCard small{color:#485e51;font-size:12px}.fishState{font-size:11px;font-weight:700;color:#315a42}
 @media(max-width:480px){.fishGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.fishCard{padding:6px}.fishCard svg{height:52px}.fishCard small{font-size:11px}}
+
+[hidden]{display:none!important}
+@media(max-width:700px),(pointer:coarse),(max-height:500px) and (orientation:landscape){
+ .hudbar{padding:4px 6px!important}.brand h1{font-size:19px!important}
+ .dockbar{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;gap:4px!important;scrollbar-width:none;padding:4px!important}
+ .dockbar>button{display:none!important;flex:none;min-height:36px!important;font-size:12px!important;padding:5px 9px!important;white-space:nowrap}
+ .dockbar>button.compactFarmPrimary,.dockbar>button.compactFarmMenu{display:block!important}
+ .dockbar.farmMenuOpen{flex-wrap:wrap!important;overflow:visible}
+ .dockbar.farmMenuOpen>button{display:block!important}
+ .dockbar .tools,.dockbar .navExtra{display:none!important}
+ .dockbar.farmMenuOpen.toolsOpen .tools,.dockbar.farmMenuOpen.toolsOpen .navExtra{display:flex!important;flex-wrap:wrap;gap:4px}
+ .dockbar .mobileTools{display:none!important}
+ .dockbar.farmMenuOpen .mobileTools{display:block!important}
+ .drawer{left:6px!important;right:6px!important;width:auto!important;max-height:calc(100dvh - var(--dock-height,70px) - 85px)!important;bottom:calc(var(--dock-height,70px) + 10px + env(safe-area-inset-bottom))!important}
+ #hint{display:none!important}
+ .sceneTop,.sceneBottom{left:6px;right:6px}
+ .sceneBottom .scenePanel{max-height:42dvh;overflow:auto}
+}
 </style></head><body>
 <canvas id="world" tabindex="0" aria-label="Boerderijkaart. Sleep of scroll om te bewegen."></canvas>
 <div class="hud"><div class="hudbar glass"><div class="brand"><div class="mark">❧</div><div><div class="eyebrow">Boerderijwereld</div><h1>HighField</h1></div></div><div id="stats"></div><button onclick="showTip()" aria-label="Tip" title="Tip"><span aria-hidden="true">💡</span><span class="buttonText"> Tip</span></button><button onclick="fullscreen()" title="Volledig scherm">⛶</button><button id="pause" aria-label="Pauze of hervatten" title="Pauze of hervatten" onclick="togglePause()"><span aria-hidden="true">⏸</span><span class="buttonText"> Pauze</span></button><button onclick="manualSave()" aria-label="Opslaan" title="Opslaan"><span aria-hidden="true">▣</span><span class="buttonText"> Opslaan</span></button></div><div class="glass" id="resources" aria-label="Voorraad"></div></div>
-<div class="dock"><div class="hint" id="hint" role="status"></div><div class="dockbar glass">
-<button onclick="toggleDrawer('shop')">🌱 Planten &amp; bouw</button><button onclick="harvestAll()">🌾 Oogst alles</button><button onclick="toggleDrawer('storage')">▤ Schuur</button><button onclick="toggleDrawer('mines')">⛏ Mijn</button><button onclick="tradePage('orders')">📦 Bestellingen</button><button onclick="tradePage('sell')">💰 Verkoop</button><button onclick="tradePage('buy')">🛒 Markt</button><button onclick="openFishing()">🎣 Vissen</button><button onclick="toggleDrawer('animals')">🐄 Dieren</button><button onclick="toggleDrawer('manage')">⚙ Spel</button>
+<div class="dock"><div class="hint" id="hint" role="status"></div><div class="dockbar glass"><button class="compactFarmMenu" id="farmMenu" aria-expanded="false">☰ Menu</button>
+<button class="compactFarmPrimary" onclick="toggleDrawer('shop')">🌱 Planten &amp; bouw</button><button class="compactFarmPrimary" onclick="harvestAll()">🌾 Oogst alles</button><button onclick="toggleDrawer('storage')">▤ Schuur</button><button onclick="toggleDrawer('mines')">⛏ Mijn</button><button onclick="tradePage('orders')">📦 Bestellingen</button><button onclick="tradePage('sell')">💰 Verkoop</button><button onclick="tradePage('buy')">🛒 Markt</button><button onclick="openFishing()">🎣 Vissen</button><button onclick="toggleDrawer('animals')">🐄 Dieren</button><button onclick="toggleDrawer('manage')">⚙ Spel</button>
 <button class="mobileTools" onclick="toggleMobileTools()">⚒ Tools</button><div class="tools" id="tools"></div><div class="navExtra"><button onclick="zoom(-1)">−</button><button onclick="zoom(1)">+</button><button onclick="resetView()">⌂</button><span class="badge" id="clock"></span></div></div></div>
 <div id="touchPlace" class="glass" hidden><span id="touchLabel"></span><div class="row"><button onclick="cancelTouchPlace()">✕</button><button class="primary" onclick="confirmTouchPlace()">Plaats</button></div></div>
 <section class="drawer glass" id="drawer" hidden><div class="drawerhead"><h2 id="drawerTitle"></h2><button onclick="toggleDrawer('')">✕</button></div>
@@ -1054,4 +1073,10 @@ setInterval(()=>{
 },1000);
 window.addEventListener('pagehide',()=>{tick();save()});
 requestAnimationFrame(animate);
+</script><script>
+document.getElementById('farmMenu').addEventListener('click',function(){
+ let bar=this.parentElement,on=bar.classList.toggle('farmMenuOpen');this.setAttribute('aria-expanded',String(on));
+ if(!on)bar.classList.remove('toolsOpen');if(typeof syncDockHeight==='function')syncDockHeight();
+});
 </script></body></html>
+
