@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>HighField · Boerderijwereld</title>
+<style>
+*{box-sizing:border-box} :root{--ink:#283b32;--muted:#65766a;--paper:#f8f5e9;--line:#d8dac6;--green:#365e47;--gold:#e5b968;--white:#fffdf5}body{margin:0;color:var(--ink);background:#e8ebd9;font:15px/1.45 system-ui,-apple-system,sans-serif}button,select{font:inherit;color:inherit}button{cursor:pointer;background:var(--white);border:1px solid #c9cfb8;border-radius:11px;padding:9px 13px;font-weight:650}button:hover{background:#e3e9d4}button:disabled{opacity:.48;cursor:default}.primary,.selected{background:var(--green);color:white;border-color:var(--green)}.primary:hover,.selected:hover{background:#477356}header{background:#f8f5e9;border-bottom:1px solid var(--line);padding:17px max(3vw,16px);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:12px}.mark{width:47px;height:47px;border-radius:15px;background:#365e47;display:grid;place-items:center;color:#f6dfa1;font:28px Georgia}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.18em;color:#61765d;text-transform:uppercase}h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Georgia,serif;line-height:1.15}h1{font-size:clamp(28px,4vw,42px);letter-spacing:-.05em}h2{font-size:24px}h3{font-size:19px}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.shell{max-width:1600px;margin:auto;padding:18px max(3vw,16px) 40px}.stats{display:grid;grid-template-columns:1.3fr repeat(3,1fr);gap:10px;margin-bottom:14px}.stat,.card{border:1px solid var(--line);background:var(--paper);border-radius:17px}.stat{padding:12px 16px}.stat strong{font:700 23px Georgia,serif;display:block}.stat small,.sub{color:var(--muted);font-size:12px}.bar{height:7px;border-radius:8px;background:#dce1cb;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:#668a55;border-radius:8px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:14px;align-items:start}.world{overflow:hidden}.worldhead{padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.worldhead h2{font-size:21px}canvas{display:block;width:100%;aspect-ratio:1000/650;touch-action:none;cursor:crosshair;background:#b9d5a5}.worldfoot{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.card{padding:15px;margin-bottom:13px}.world.card{padding:0}.tabs{display:flex;gap:5px;margin:12px 0;flex-wrap:wrap}.tabs button{padding:7px 10px;font-size:13px}.items{display:grid;gap:8px;max-height:460px;overflow:auto}.item{border:1px solid var(--line);background:var(--white);border-radius:12px;padding:9px;display:flex;align-items:center;gap:10px;text-align:left;width:100%}.item .icon{width:37px;height:37px;border-radius:9px;display:grid;place-items:center;background:#e5ead5;font-size:22px;flex-shrink:0}.item b,.item small{display:block}.item small{font-size:11px;color:var(--muted);font-weight:500}.item.selected small{color:#d8e6d3}.item .tail{margin-left:auto;font-size:12px}.hint{background:#e0e8d2;border-radius:12px;padding:10px 13px;margin:10px 0;color:#3c573b;font-size:14px;min-height:43px}.line{padding:9px 0;border-top:1px solid var(--line)}.log{font-size:13px;color:var(--muted)}dialog{width:min(510px,94vw);max-height:85vh;overflow:auto;border:1px solid var(--line);border-radius:19px;background:var(--paper);color:var(--ink);padding:20px}dialog::backdrop{background:#26382d77}.dialogtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.product{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.product small{display:block;color:var(--muted)}details{margin-top:12px}summary{cursor:pointer;font-weight:650}.tools button{font-size:13px;padding:7px 10px}.badge{background:#e4e9d4;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:750}.danger{color:#9e3e32}.empty{color:var(--muted);padding:8px 0;font-size:13px}@media(max-width:850px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.items{max-height:320px}}
+
+/* Schermvullende kaart met zwevende bediening */
+.drawer:not([hidden]){animation:drawerSlide .2s ease-out}
+@keyframes drawerSlide{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.drawer:not([hidden]){animation:none}}
+html,body{width:100%;height:100%;overflow:hidden;margin:0}body{background:#a3c286}
+[hidden]{display:none!important}
+#world{position:fixed;inset:0;width:100vw;height:100dvh;aspect-ratio:auto;display:block;touch-action:none;outline:none}
+.hud{position:fixed;z-index:2;top:10px;left:12px;right:12px;pointer-events:none;display:grid;gap:7px}
+.hud>*{pointer-events:auto}.glass{background:#f8f5e9f2;border:1px solid #d5d9c0;box-shadow:0 4px 18px #263b3030;border-radius:16px;backdrop-filter:blur(12px)}
+.hudbar{display:flex;align-items:center;gap:12px;padding:8px 12px;flex-wrap:wrap}.brand h1{font-size:27px}.mark{width:36px;height:36px;font-size:23px;border-radius:11px}.hudbar .brand{margin-right:auto}.hudbar button{padding:7px 10px}
+#stats{display:flex;gap:12px;align-items:center;margin:0}.stat{padding:4px 8px;border:0;background:transparent;border-radius:8px}.stat strong{font:700 16px system-ui}.stat .bar{max-width:100px;margin:3px 0}.stat small{font-size:10px}.stat:nth-child(n+3){display:none}
+#resources{display:flex;gap:6px;overflow-x:auto;padding:7px 9px;scrollbar-width:thin}.resource{white-space:nowrap;border-radius:9px;background:#e4e9d4;padding:4px 9px;font-weight:700;font-size:13px}
+.dock{position:fixed;z-index:3;bottom:10px;left:12px;right:12px;display:grid;gap:7px;pointer-events:none}.dock>*{pointer-events:auto}
+#hint{margin:0;justify-self:start;max-width:min(620px,95vw);background:#f8f5e9ed;box-shadow:0 2px 12px #253b3025;padding:7px 12px;min-height:0}
+.dockbar{padding:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:fit-content;max-width:100%}.dockbar button{padding:8px 11px}.dockbar .tools{display:flex;gap:4px;flex-wrap:wrap}.dockbar .tools button{padding:6px 8px}
+.drawer{position:fixed;z-index:4;left:12px;bottom:115px;width:min(385px,calc(100vw - 24px));max-height:calc(100dvh - 220px);overflow:auto;padding:15px;box-shadow:0 8px 30px #263b3040}
+.drawerhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.drawerhead button{padding:5px 9px}
+.drawer .items{max-height:none;overflow:visible}.drawer h2{font-size:23px}.drawer .product{font-size:14px}.drawer .line{font-size:14px}
+#clock{margin-left:auto}.tipbox{position:fixed;z-index:5;right:12px;top:115px;width:min(340px,90vw);padding:13px}.tipbox button{float:right;padding:4px 8px}
+@media(max-width:650px){.hud{top:5px;left:6px;right:6px}.dock{bottom:5px;left:6px;right:6px}.hudbar{gap:5px;padding:6px}.brand h1{font-size:21px}.brand .eyebrow,.mark,#stats .stat:nth-child(n+3){display:none}.hudbar button,.dockbar button{padding:6px 8px;font-size:12px}.drawer{left:6px;bottom:125px;max-height:calc(100dvh - 230px)}.dockbar{gap:4px;padding:5px}.dockbar .tools button{font-size:11px}}
+
+#scene{position:fixed;inset:0;z-index:8;background:#25323a;color:#fff4db;overflow:hidden}
+#catchBanner{position:absolute;top:31%;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;background:#263a36e8;border:1px solid #e6d294;border-radius:13px;padding:7px 16px;color:#ffedbd;box-shadow:0 4px 18px #0004}
+#baitChoice{border-radius:10px;padding:8px;background:#fffdf5;border:1px solid #c9cfb8}
+#sceneNotice:empty{display:none}#sceneNotice{margin-bottom:5px;color:#ffe0a2;font-size:13px}
+#sceneCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.sceneTop,.sceneBottom{position:absolute;left:12px;right:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;pointer-events:none}
+.sceneTop{top:12px;justify-content:space-between}.sceneBottom{bottom:14px;justify-content:center}
+.sceneTop>*,.sceneBottom>*{pointer-events:auto}.scenePanel{background:#263a36e8;border:1px solid #ffffff35;border-radius:15px;padding:12px 16px;box-shadow:0 4px 18px #0003}
+.scenePanel h2{color:#ffebbe}.scenePanel small{color:#d4dfca}
+#dialog:has(.tradeWrap){width:min(760px,94vw)}.tradeWrap .tabs{position:sticky;top:0;background:var(--paper);padding:5px 0;z-index:1}.tradeWrap .product{gap:12px}.tradeWrap .product .row{justify-content:flex-end}
+@media(max-width:600px){.sceneTop,.sceneBottom{left:6px;right:6px}.scenePanel{padding:8px}.scenePanel h2{font-size:20px}}
+
+/* Aanraakschermen en smalle vensters */
+html{height:100%;-webkit-text-size-adjust:100%}body{height:100dvh}
+button,select{touch-action:manipulation}button:focus-visible,select:focus-visible{outline:3px solid #c18a32;outline-offset:2px}
+.product>span{min-width:0;overflow-wrap:anywhere}.product .row{justify-content:flex-end}
+#touchPlace{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:125px;width:min(390px,94vw);padding:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#touchPlace button{min-height:42px}
+@media(max-width:650px),(pointer:coarse){
+ .hud{top:max(5px,env(safe-area-inset-top));left:max(5px,env(safe-area-inset-left));right:max(5px,env(safe-area-inset-right));gap:4px}
+ .hudbar{display:flex;flex-wrap:nowrap;gap:4px;padding:5px 7px;border-radius:12px}
+ .brand h1{font-size:clamp(18px,5vw,25px)}.brand{margin-right:auto;gap:0}.brand .eyebrow,.mark{display:none}
+ #stats{gap:3px}#stats .stat{padding:2px 3px}#stats .stat small,#stats .bar,#stats .stat:nth-child(n+3){display:none}
+ #stats .stat strong{font-size:13px;white-space:nowrap}#stats .stat:first-child{display:none}
+ .hudbar button{font-size:0;min-width:36px;min-height:38px;padding:5px;border-radius:9px}
+ .hudbar button .buttonText{display:none}.hudbar button span:first-child{font-size:17px}
+ .hudbar button[title="Volledig scherm"]{font-size:17px}
+ #resources{padding:4px 5px;gap:4px;border-radius:10px;scrollbar-width:none}
+ .resource{font-size:11px;padding:4px 7px}
+ .dock{bottom:max(5px,env(safe-area-inset-bottom));left:5px;right:5px;gap:4px}
+ #hint{font-size:11px;line-height:1.3;padding:5px 9px;max-height:42px;overflow:auto;max-width:100%}
+ .dockbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:4px;padding:5px;border-radius:12px}
+ .dockbar>button{min-height:40px;padding:4px 2px;font-size:11px;line-height:1.15;overflow-wrap:anywhere;border-radius:9px}
+ .dockbar .tools,.dockbar .navExtra{display:none}
+ .dockbar.toolsOpen .tools,.dockbar.toolsOpen .navExtra{display:flex;grid-column:1/-1;flex-wrap:wrap;gap:4px}
+ .dockbar .tools button,.dockbar .navExtra button{min-height:38px;padding:5px 8px;font-size:12px}
+ .dockbar .mobileTools{display:block}
+ .drawer{left:5px;right:5px;bottom:calc(151px + env(safe-area-inset-bottom));width:auto;max-height:calc(100dvh - 260px);padding:12px;border-radius:15px}
+ .drawerhead{position:sticky;top:-12px;background:var(--paper);z-index:1;padding:5px 0}
+ .drawer button,dialog button,.scenePanel button{min-height:40px}
+ .drawer .item{padding:8px}.drawer .items{gap:5px}
+ dialog,#dialog:has(.tradeWrap){width:calc(100% - 12px);max-width:520px;max-height:calc(100dvh - 24px - env(safe-area-inset-top));padding:12px;border-radius:16px}
+ .dialogtop{position:sticky;top:-12px;background:var(--paper);padding:4px 0;z-index:2}
+ .product{gap:6px;flex-wrap:wrap;padding:9px 0}.product .row{gap:4px}
+ .product button{font-size:12px;padding:6px 9px}
+ .tipbox{top:85px;right:6px}
+ .sceneTop{top:max(6px,env(safe-area-inset-top));left:6px;right:6px;gap:4px}
+ .sceneTop button{font-size:12px;min-height:38px;padding:6px}
+ .sceneBottom{bottom:max(6px,env(safe-area-inset-bottom));left:6px;right:6px}
+ .sceneBottom>.scenePanel{width:100%;padding:8px}
+ .sceneBottom .row{gap:5px}.sceneBottom button,#baitChoice{font-size:12px;padding:6px;min-height:38px}
+ #touchPlace{bottom:calc(165px + env(safe-area-inset-bottom))}
+}
+@media(max-width:360px){.brand h1{font-size:17px}.hudbar button{min-width:31px}.dockbar>button{font-size:10px}.drawer{max-height:calc(100dvh - 240px)}}
+@media(max-height:500px) and (orientation:landscape){
+ .hud{gap:3px}.hudbar{padding:3px 6px}.dockbar{padding:3px}
+ .drawer{bottom:70px;max-height:calc(100dvh - 155px)}
+ #hint{display:none}
+}
+@media(min-width:651px) and (pointer:fine){.mobileTools{display:none}.navExtra{display:flex;align-items:center;gap:5px}}
+
+.drawer{bottom:calc(var(--dock-height,105px) + 18px);max-height:calc(100dvh - var(--dock-height,105px) - 125px)}
+#touchPlace{bottom:calc(var(--dock-height,105px) + 18px)}
+.mobileLevel{display:none}
+@media(max-width:650px),(pointer:coarse){
+ .drawer,#touchPlace{bottom:calc(var(--dock-height,180px) + 12px + env(safe-area-inset-bottom))}
+ .drawer{max-height:calc(100dvh - var(--dock-height,180px) - 105px)}
+ .mobileLevel{display:inline-block}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .dockbar{grid-template-columns:repeat(8,minmax(0,1fr))}
+ .dockbar>button{min-height:32px;font-size:10px}
+ .drawer{max-height:calc(100dvh - var(--dock-height,90px) - 80px)}
+ .hudbar{padding:3px 6px}
+}
+
+/* Leesbare bediening en vissenboek */
+button{color:#263b30;background:#fffdf5;border-color:#aab69d}
+button:hover{color:#20362a;background:#e0e9d1}
+button.primary,button.selected{color:#fff;background:#315a42;border-color:#315a42}
+button.primary:hover,button.selected:hover{color:#fff;background:#254b35}
+button:disabled{opacity:1;color:#58665b;background:#e3e7dd;border-color:#c3cabc;cursor:not-allowed}
+button:focus-visible,select:focus-visible{outline:3px solid #bd8225;outline-offset:2px}
+#dialog:has(.fishBook){width:min(900px,96vw)}
+.fishGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:9px}
+.fishCard{display:flex;flex-direction:column;gap:3px;padding:9px;border:1px solid #c7d0bc;border-radius:12px;background:#fffdf5}
+.fishCard svg{width:100%;height:68px;background:linear-gradient(#d7ebdf,#b3d6c9);border-radius:8px}
+.fishCard small{color:#485e51;font-size:12px}.fishState{font-size:11px;font-weight:700;color:#315a42}
+@media(max-width:480px){.fishGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.fishCard{padding:6px}.fishCard svg{height:52px}.fishCard small{font-size:11px}}
+</style></head><body>
+<canvas id="world" tabindex="0" aria-label="Boerderijkaart. Sleep of scroll om te bewegen."></canvas>
+<div class="hud"><div class="hudbar glass"><div class="brand"><div class="mark">❧</div><div><div class="eyebrow">Boerderijwereld</div><h1>HighField</h1></div></div><div id="stats"></div><button onclick="showTip()" aria-label="Tip" title="Tip"><span aria-hidden="true">💡</span><span class="buttonText"> Tip</span></button><button onclick="fullscreen()" title="Volledig scherm">⛶</button><button id="pause" aria-label="Pauze of hervatten" title="Pauze of hervatten" onclick="togglePause()"><span aria-hidden="true">⏸</span><span class="buttonText"> Pauze</span></button><button onclick="manualSave()" aria-label="Opslaan" title="Opslaan"><span aria-hidden="true">▣</span><span class="buttonText"> Opslaan</span></button></div><div class="glass" id="resources" aria-label="Voorraad"></div></div>
+<div class="dock"><div class="hint" id="hint" role="status"></div><div class="dockbar glass">
+<button onclick="toggleDrawer('shop')">🌱 Planten &amp; bouw</button><button onclick="harvestAll()">🌾 Oogst alles</button><button onclick="toggleDrawer('storage')">▤ Schuur</button><button onclick="toggleDrawer('mines')">⛏ Mijn</button><button onclick="tradePage('orders')">📦 Bestellingen</button><button onclick="tradePage('sell')">💰 Verkoop</button><button onclick="tradePage('buy')">🛒 Markt</button><button onclick="openFishing()">🎣 Vissen</button><button onclick="toggleDrawer('animals')">🐄 Dieren</button><button onclick="toggleDrawer('manage')">⚙ Spel</button>
+<button class="mobileTools" onclick="toggleMobileTools()">⚒ Tools</button><div class="tools" id="tools"></div><div class="navExtra"><button onclick="zoom(-1)">−</button><button onclick="zoom(1)">+</button><button onclick="resetView()">⌂</button><span class="badge" id="clock"></span></div></div></div>
+<div id="touchPlace" class="glass" hidden><span id="touchLabel"></span><div class="row"><button onclick="cancelTouchPlace()">✕</button><button class="primary" onclick="confirmTouchPlace()">Plaats</button></div></div>
+<section class="drawer glass" id="drawer" hidden><div class="drawerhead"><h2 id="drawerTitle"></h2><button onclick="toggleDrawer('')">✕</button></div>
+<div id="shopPane" hidden><div class="row"><button class="primary" onclick="harvestAll()">🌾 Oogst alles</button></div><div class="tabs" id="tabs"></div><div class="items" id="items"></div></div>
+<div id="storagePane" hidden><div id="capacity"></div><div id="inventoryPanel"></div><button onclick="openDialog('market')">Naar markt</button></div>
+<div id="minesPane" hidden><div id="mineList"></div><button onclick="openShop('Gebouwen')">Gebouwenwinkel</button></div>
+<div id="ordersPane" hidden><div id="orders"></div></div>
+<div id="animalsPane" hidden><div class="row"><button onclick="feedAll()">Voer alle dieren</button><button onclick="collectAnimals()">Haal producten op</button></div><div id="animalList"></div></div>
+<div id="managePane" hidden><p class="sub">Automatisch lokaal opgeslagen. Scroll op de kaart om te bewegen, Ctrl + scroll om te zoomen.</p><div class="row"><button onclick="exportSave()">Exporteer</button><button onclick="$('import').click()">Importeer</button><input id="import" type="file" accept=".json" hidden><button onclick="openDialog('reset')">Nieuw spel</button></div><h3>Dagboek</h3><div id="log" class="log"></div></div>
+</section>
+<div class="tipbox glass" id="tipbox" hidden><button onclick="$('tipbox').hidden=true">✕</button><b>Boerderijtip</b><p id="tipText"></p></div>
+<section id="scene" hidden><canvas id="sceneCanvas"></canvas><div id="catchBanner" hidden></div><div class="sceneTop"><div class="scenePanel"><h2 id="sceneTitle"></h2><small id="sceneInfo"></small></div><button onclick="leaveScene()">← Terug naar boerderij</button></div><div class="sceneBottom"><div class="scenePanel"><div id="sceneNotice" role="status"></div><div id="sceneActions"></div></div></div></section>
+<dialog id="dialog"><div class="dialogtop"><span class="eyebrow">HighField</span><button onclick="closeDialog()">Sluiten</button></div><div id="dialogBody"></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const crops={
+ wheat:['Tarwe','🌾',1,3,20,9,65,'#e4b947'],carrot:['Wortel','🥕',1,5,35,14,100,'#e78435'],
+ corn:['Maïs','🌽',2,8,55,22,150,'#e9c94f'], tomato:['Tomaat','🍅',3,12,80,31,210,'#d9513d'],
+ berry:['Aardbei','🍓',5,17,110,44,280,'#ce4862'], pumpkin:['Pompoen','🎃',8,24,160,63,370,'#e59132'],
+ potato:['Aardappel','🥔',12,32,220,85,490,'#b68c55'], grape:['Druif','🍇',18,45,300,120,630,'#8559a2'],
+ sunflower:['Zonnebloem','🌻',25,58,420,155,780,'#e9bb39'], pepper:['Paprika','🫑',35,75,550,205,950,'#67984e'],
+ coffee:['Koffieboon','🫘',50,95,750,260,1200,'#80502f'], lavender:['Lavendel','🪻',70,125,1000,345,1500,'#936fc1']
+};
+// name, icon, level, coin cost, wood, stone, width, depth
+const buildings={
+ mill:['Molen','⚙️',1,90,8,5,2,2], oven:['Bakkerij','🍞',2,120,10,7,2,2],
+ lumber:['Houthakplaats','🪵',1,70,4,3,1,1], quarry:['Steengroeve','⛏️',2,100,6,6,2,1],
+ coop:['Kippenren','🐔',3,150,12,6,2,2], dairy:['Zuivelhuis','🥛',5,210,14,10,2,2],
+ sugar:['Suikerwerk','🍬',8,290,18,12,2,2], loom:['Weverij','🧵',12,390,20,15,2,2],
+ press:['Pershuis','🧃',18,520,24,18,2,2], kiln:['Keramiekoven','🏺',25,690,28,22,2,2],
+ coffeehouse:['Koffiehuis','☕',40,940,34,26,2,2], garden:['Kruidentuin','🌿',60,1250,38,30,2,2],
+ fountain:['Fontein','⛲',4,100,5,9,1,1], tree:['Boomgaard','🌳',2,45,3,2,1,1],
+ fishKitchen:['Viskruidenkeuken','🍳',2,130,10,6,2,2],
+ hen:['Kip','🐔',2,55,2,1,1,1],cow:['Koe','🐄',5,130,5,3,1,1],sheep:['Schaap','🐑',7,165,6,4,1,1],pig:['Varken','🐖',10,210,7,5,1,1], fence:['Houten hek','🪵',1,12,2,0,1,1]
+};
+// output, inputs, seconds
+const recipes={
+ mill:[['flour',{wheat:2},35],['feed',{wheat:2,carrot:1},45],['cornmeal',{corn:2},65],['fishHerb',{carrot:2,wheat:1},40],['bait',{carrot:1,wheat:1},30]],
+ oven:[['bread',{flour:2},75],['bread',{wheat:4},95],['pie',{flour:1,berry:2},110],['pumpkinpie',{flour:2,pumpkin:1},150],['cookie',{flour:1,sugar:1,egg:1},130],['cake',{flour:2,sugar:2,egg:2},210],['smoked',{fish:1,wood:2},100]],
+ fishKitchen:[['grilledFish',{fish:1,wood:1},65],['troutDish',{trout:1,flour:1},85],['salmonDish',{salmon:1,oil:1},110],['eelDish',{eel:1,wood:2},130],['goldDish',{goldfish:1,fishHerb:1},170],['lure',{grilledFish:1,fishHerb:1},65],['glowbait',{troutDish:1,crystal:1},110]],
+ lumber:[['wood',{},45]],quarry:[['stone',{},60]],
+ coop:[['egg',{corn:1},55]],dairy:[['cheese',{egg:2},95],['cream',{egg:1,berry:1},120]],
+ sugar:[['sugar',{corn:2},100]],loom:[['cloth',{lavender:2},150]],
+ press:[['juice',{grape:2},140],['oil',{sunflower:2},170]],
+ kiln:[['pottery',{stone:3},180]],coffeehouse:[['coffeeCup',{coffee:2,cream:1},220]],
+ garden:[['perfume',{lavender:3,oil:1},250]],
+ hen:[['egg',{feed:1},55]],cow:[['milk',{feed:1},90]],sheep:[['wool',{feed:1},110]],pig:[['truffle',{feed:1},130]]
+};
+const animalTypes=['hen','cow','sheep','pig'];
+const goods={fishHerb:['Viskruid','🌿',24],bait:['Basis aas','🪱',12],lure:['Goud aas','🪝',48],glowbait:['Lichtaas','✨',95],salmon:['Zalm','🐟',125],eel:['Paling','🐍',170],goldfish:['Goudvis','🐠',320],grilledFish:['Gegrilde vis','🍽️',85],troutDish:['Forelschotel','🥘',155],salmonDish:['Zalmschotel','🍱',285],eelDish:['Palingschotel','🍛',390],goldDish:['Gouden visschotel','🏆',740],fish:['Vis','🐟',32],trout:['Forel','🐠',58],carp:['Karper','🐡',76],iron:['IJzererts','⛓️',38],copper:['Kopererts','🟠',27],crystal:['Kristal','💎',110],smoked:['Gerookte vis','🍽️',95],feed:['Dierenvoer','🥣',18],cookie:['Koekjes','🍪',105],cake:['Taart','🎂',220],milk:['Melk','🥛',42],wool:['Wol','🧶',58],truffle:['Truffel','🍄',85],wood:['Hout','🪵',7],stone:['Steen','🪨',9],flour:['Meel','🥣',26],cornmeal:['Maïsmeel','🥣',35],bread:['Brood','🍞',65],pie:['Bessentaart','🥧',94],pumpkinpie:['Pompoentaart','🥧',135],egg:['Ei','🥚',27],cheese:['Kaasmix','🧀',74],cream:['Bessencrème','🍨',82],sugar:['Suiker','🍬',72],cloth:['Linnen','🧵',180],juice:['Druivensap','🧃',230],oil:['Zonneolie','🫙',265],pottery:['Keramiek','🏺',115],coffeeCup:['Koffiedrank','☕',450],perfume:['Geurwater','🪻',530]};
+const fishSpecies=[
+ ['fish','Vis',32,1,0,false,'gewoon','#759fa6'],
+ ['trout','Forel',58,1,1,false,'ongewoon','#91aa83'],
+ ['carp','Karper',76,2,1,false,'ongewoon','#bd9b54'],
+ ['salmon','Zalm',125,3,2,true,'zeldzaam','#d58a81'],
+ ['eel','Paling',170,3,2,true,'zeldzaam','#718473'],
+ ['goldfish','Goudvis',320,4,3,true,'legendarisch','#f4b64f'],
+ ['perch','Baars',42,1,0,false,'gewoon','#8fa651'],
+ ['roach','Blankvoorn',38,1,0,false,'gewoon','#a9b5b2'],
+ ['bream','Brasem',48,1,1,false,'ongewoon','#af9169'],
+ ['tench','Zeelt',63,2,1,false,'ongewoon','#758c43'],
+ ['rudd','Ruisvoorn',44,1,1,false,'ongewoon','#d29353'],
+ ['ide','Winde',68,2,1,false,'ongewoon','#a7b6ab'],
+ ['gudgeon','Grondel',36,1,0,false,'gewoon','#9b8669'],
+ ['pike','Snoek',112,2,2,false,'zeldzaam','#7f9257'],
+ ['zander','Snoekbaars',132,3,2,false,'zeldzaam','#849c86'],
+ ['catfish','Meerval',148,3,2,true,'zeldzaam','#777b6d'],
+ ['loach','Modderkruiper',54,2,1,true,'ongewoon','#ae8359'],
+ ['char','Riddervis',118,3,2,true,'zeldzaam','#d17864'],
+ ['grayling','Vlagzalm',104,2,2,true,'zeldzaam','#a08eb6'],
+ ['sturgeon','Steur',245,4,2,true,'episch','#879497'],
+ ['koi','Koi',260,4,3,true,'episch','#e57a4e'],
+ ['moonfin','Maanvin',285,4,3,true,'episch','#a7b5dc'],
+ ['sunscale','Zonneschub',225,3,3,true,'episch','#e0ad42'],
+ ['jade','Jadekarper',210,3,2,true,'episch','#56a17d'],
+ ['ruby','Robijnbaars',175,3,2,true,'episch','#c94d5e'],
+ ['silver','Zilvervin',88,2,1,true,'ongewoon','#a6c1ca'],
+ ['amber','Amberpaling',190,3,2,true,'episch','#b17c42'],
+ ['star','Stervis',410,4,3,true,'legendarisch','#786fc9'],
+ ['crystalFish','Kristalvis',465,4,3,true,'legendarisch','#67bfc5'],
+ ['royal','Koningskoi',520,4,3,true,'legendarisch','#d99f55']
+];
+const fishByKey=Object.fromEntries(fishSpecies.map(f=>[f[0],f]));
+const fishDishTiers={};
+for(let [k,n,price,rod] of fishSpecies.slice(6)){
+ let dish='dish_'+k;goods[dish]=[n+'schotel','🍽️',Math.round(price*1.6+30)];
+ fishDishTiers[dish]=rod>=4?3:rod>=3?2:1;
+ recipes.fishKitchen.push([dish,{[k]:1,fishHerb:1},65+rod*25])
+}
+
+for(let [k,n,price] of fishSpecies)if(!goods[k])goods[k]=[n,'🐟',price];
+const names={...Object.fromEntries(Object.entries(crops).map(([k,v])=>[k,[v[0],v[1],v[5]]])),...goods};
+const N=40, BASE=Date.now(), KEY='floraVeldSaveV2';
+const initial=()=>({version:2,worldSize:40,storageLevel:1,elapsed:0,last:Date.now(),paused:false,coins:250,xp:0,inv:{wood:24,stone:18,wheat:4},seeds:{wheat:8,carrot:5},unlocked:['wheat','carrot'],land:Array.from({length:64},(_,i)=>[16+i%8,16+Math.floor(i/8)]),objects:[{id:1,type:'mill',x:16,y:16,queue:[],ready:{}},{id:2,type:'lumber',x:16,y:20,queue:[],ready:{}},{id:3,type:'field',x:19,y:18,crop:'wheat',end:20},{id:4,type:'field',x:20,y:18,crop:'wheat',end:20},{id:5,type:'tree',x:22,y:16,queue:[],ready:{}}],next:6,orders:[],serial:0,log:['Welkom in Veldvallei.']});
+let s=initial(), selected={kind:'crop',key:'wheat'},tab='Zaden',mode='build',dialogType='',storageOK=true;
+function valid(v){return v&&v.version===2&&Number.isFinite(v.elapsed)&&v.elapsed>=0&&Number.isFinite(v.last)&&Number.isFinite(v.coins)&&v.coins>=0&&Number.isFinite(v.xp)&&v.xp>=0&&Array.isArray(v.land)&&v.land.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isInteger(n)&&n>=0&&n<N))&&Array.isArray(v.objects)&&v.objects.every(o=>o&&Number.isInteger(o.x)&&Number.isInteger(o.y)&&(o.type==='field'?!!crops[o.crop]:!!buildings[o.type]))&&v.inv&&typeof v.inv==='object'&&Object.entries(v.inv).every(([k,n])=>names[k]&&Number.isFinite(n)&&n>=0)&&Array.isArray(v.orders)&&Array.isArray(v.log)&&Number.isInteger(v.next)}
+try{
+ let v=JSON.parse(localStorage.getItem(KEY)||'null');
+ if(valid(v)){s=v;normalizeWorld(s);normalizeSeeds(s)}
+ else {
+  let old=JSON.parse(localStorage.getItem('meadowFarmV1')||'null');
+  if(old&&old.version===1&&Array.isArray(old.plots)&&Number.isFinite(old.coins)&&old.coins>=0){
+   const map={radijs:'carrot',wortel:'carrot',tarwe:'wheat',tomaat:'tomato',pompoen:'pumpkin',aardbei:'berry',ei:'egg'};
+   s.coins=old.coins;s.xp=Math.max(0,Number(old.xp)||0);
+   for(let [k,n] of Object.entries(old.inventory||{}))if(map[k]&&Number.isFinite(n)&&n>0)s.inv[map[k]]=(s.inv[map[k]]||0)+Math.floor(n);
+   s.objects=s.objects.filter(o=>o.type!=='field');
+   let slots=[];for(let y=16;y<24;y++)for(let x=16;x<24;x++)if(!s.objects.some(o=>x>=o.x&&x<o.x+(buildings[o.type]?.[6]||1)&&y>=o.y&&y<o.y+(buildings[o.type]?.[7]||1)))slots.push([x,y]);
+   for(let p of old.plots){if(!p||!map[p.crop]||!slots.length)continue;let [x,y]=slots.shift(),crop=map[p.crop];s.objects.push({id:s.next++,type:'field',x,y,crop,end:crops[crop][4]*Math.max(0,1-(Number(p.growth)||0)/({radijs:2,wortel:3,tarwe:2,tomaat:4,pompoen:5,aardbei:3}[p.crop]||3))})}
+   s.log=['Voorraad en gewassen uit Meadow Farm overgenomen.'];
+  }
+ }
+}catch{storageOK=false}
+function normalizeWorld(v){
+ if(v.worldSize!==40){v.land=v.land.map(([x,y])=>[x+10,y+10]);for(let o of v.objects){o.x+=10;o.y+=10}v.worldSize=40}
+ v.storageLevel=Math.max(1,Math.min(7,Math.floor(Number(v.storageLevel)||1)));
+}
+function normalizeSeeds(v){
+ if(!v.seeds||typeof v.seeds!=='object')v.seeds={wheat:8,carrot:5};
+ if(!v.mine)v.mine={depth:1,energy:12,energyAt:v.elapsed,dug:[]};
+ if(!v.fishing)v.fishing={casts:0,end:0};
+ let f=v.fishing;f.rod=Math.max(1,Math.min(4,Math.floor(Number(f.rod)||1)));f.boost=Math.max(0,Math.floor(Number(f.boost)||0));if(!['none','bait','lure','glowbait'].includes(f.bait))f.bait='none';
+ if(!f.caught||typeof f.caught!=='object'){f.caught={};for(let [k] of fishSpecies)if((v.inv[k]||0)>0)f.caught[k]=v.inv[k]}
+ if(!Number.isInteger(f.catchCount)||f.catchCount<1)f.catchCount=1;
+ if(!Array.isArray(v.unlocked))v.unlocked=['wheat','carrot'];
+ v.unlocked=[...new Set(v.unlocked.filter(k=>crops[k]))];
+ for(let k of Object.keys(crops))v.seeds[k]=Math.max(0,Math.floor(Number(v.seeds[k])||0));
+}
+function save(){try{s.last=Date.now();localStorage.setItem(KEY,JSON.stringify(s));storageOK=true}catch{storageOK=false}}
+function tick(){let now=Date.now(),dt=Math.max(0,(now-s.last)/1000);if(!s.paused)s.elapsed+=dt;s.last=now;processQueues()}
+function processQueues(){for(let o of s.objects){if(!o.queue)continue;while(o.queue.length&&o.queue[0].end<=s.elapsed){let j=o.queue.shift();o.ready[j.out]=(o.ready[j.out]||0)+1}
+ if(animalTypes.includes(o.type)&&o.ready){for(let [k,n] of Object.entries(o.ready)){if(room(n)&&n>0){add(k,n);delete o.ready[k];s.xp+=n*8}}}
+}}
+function note(t){$('hint').textContent=t;if(sceneMode&&$('sceneNotice'))$('sceneNotice').textContent=t}
+function record(t){s.log.unshift(t);s.log=s.log.slice(0,8);note(t);save();refresh()}
+const threshold=l=>Math.round(60*Math.pow(l-1,1.55));
+const gate=l=>365*86400*Math.pow((l-1)/99,2.2);
+function level(){let l=1;while(l<100&&s.xp>=threshold(l+1)&&s.elapsed>=gate(l+1))l++;return l}
+function capacity(){return 250*Math.pow(2,(s.storageLevel||1)-1)}
+function used(){return Object.values(s.inv).reduce((a,n)=>a+n,0)}
+function room(n){return used()+n<=capacity()}
+function tier(o){return o.tier||1}
+function recipeTier(out){return fishDishTiers[out]||({cookie:2,cake:3,salmonDish:2,eelDish:2,goldDish:3,glowbait:2})[out]||1}
+function upgradeCost(t){return {coins:150*t,wood:8*t,stone:6*t}}
+function expandStorage(){if(s.storageLevel>=7)return;let c=upgradeCost(s.storageLevel);if(!requirement(c,{label:'Schuur uitbreiden'}))return;s.coins-=c.coins;spend({wood:c.wood,stone:c.stone});s.storageLevel++;record('Schuur vergroot.');renderExtras()}
+function upgradeMachine(id){let o=s.objects.find(a=>a.id===id);if(!o||s.paused||tier(o)>=3)return;let c=upgradeCost(tier(o));if(!requirement(c,{label:'Gebouw uitbreiden'}))return;s.coins-=c.coins;spend({wood:c.wood,stone:c.stone});o.tier=tier(o)+1;s.xp+=20;record(buildings[o.type][0]+' uitgebreid.');openDialog('machine',id)}
+function qty(k){return s.inv[k]||0}
+function add(k,n){s.inv[k]=qty(k)+n}
+function enough(cost){return Object.entries(cost).every(([k,n])=>qty(k)>=n)}
+function spend(cost){for(let [k,n] of Object.entries(cost))add(k,-n)}
+function clock(sec){sec=Math.max(0,Math.ceil(sec));let d=Math.floor(sec/86400),h=Math.floor(sec/3600)%24,m=Math.floor(sec/60)%60,r=sec%60;return (d?d+'d ':'')+[h,m,r].map(n=>String(n).padStart(2,'0')).join(':')}
+function land(x,y){return ownedSet().has(x+','+y)}
+function size(o){return o.type==='field'?[1,1]:[buildings[o.type][6],buildings[o.type][7]]}
+function at(x,y){return s.objects.find(o=>{let [w,d]=size(o);return x>=o.x&&x<o.x+w&&y>=o.y&&y<o.y+d})}
+function free(x,y,w,d){for(let a=x;a<x+w;a++)for(let b=y;b<y+d;b++)if(!land(a,b)||at(a,b))return false;return true}
+function priceText(cost){return Object.entries(cost).map(([k,n])=>n+' '+names[k][1]).join(' · ')}
+function setTab(t){tab=t;renderShop()}
+// Toon bij een mislukte actie wat er ontbreekt en hoe je verder kunt.
+function requirement(cost={},opts={}){
+ let missing=Object.entries(cost).filter(([k,n])=>(k==='coins'?s.coins:qty(k))<n);
+ let lv=opts.level&&level()<opts.level,space=opts.space&&!room(opts.space);
+ if(!s.paused&&!missing.length&&!lv&&!space)return true;
+ let h='<h2>'+(s.paused?'Spel gepauzeerd':'Nog even verzamelen')+'</h2><p class="sub">'+(opts.label||'Voor deze actie')+'</p>';
+ if(s.paused)h+='<button class="primary" onclick="closeDialog();togglePause()">Hervat spel</button>';
+ if(lv)h+='<div class="product"><span>Level '+opts.level+' nodig<small>Je bent level '+level()+'. Lever bestellingen en verdien XP.</small></span><button onclick="tradePage(\'orders\')">Bestellingen</button></div>';
+ for(let [k,n] of missing){
+  let have=k==='coins'?s.coins:qty(k),label=k==='coins'?'Munten':names[k]?.[0]||k,icon=k==='coins'?'🪙':names[k]?.[1]||'';
+  h+='<div class="product"><span><b>'+icon+' '+label+'</b><small>'+have+' / '+n+' · nog '+(n-have)+' nodig</small></span><div class="row">'+(k==='coins'?'<button onclick="tradePage(\'sell\')">Verkoop</button><button onclick="tradePage(\'orders\')">Bestellingen</button>':'<button onclick="showSources(\''+k+'\')">Maak / verzamel</button>'+ (marketCanBuy(k)?'<button onclick="tradePage(\'buy\',\''+k+'\')">Markt</button>':''))+'</div></div>'
+ }
+ if(space)h+='<div class="product"><span>Schuur vol<small>'+used()+' / '+capacity()+' plaatsen</small></span><button onclick="closeDialog();openDrawer(\'storage\')">Vergroot</button><button onclick="tradePage(\'sell\')">Verkoop</button></div>';
+ h+='<div class="row" style="margin-top:12px"><button onclick="closeDialog()">Sluiten</button></div>';
+ helpDialog(h);return false
+}
+function helpDialog(h){dialogType='help';$('dialogBody').innerHTML=h;if(!$('dialog').open)$('dialog').showModal()}
+function marketCanBuy(k){return ['wood','stone','feed'].includes(k)||s.unlocked.includes(k)||(level()>=30&&['iron','copper','crystal'].includes(k))}
+function openDrawer(n){if(drawerName!==n)toggleDrawer(n)}
+function showSources(k){
+ let h='<h2>'+names[k][1]+' '+names[k][0]+'</h2><p class="sub">Zo kun je dit verzamelen of maken.</p>',found=false;
+ if(crops[k]){found=true;h+='<div class="product"><span>Plant dit gewas en oogst wanneer het rijp is.</span><button onclick="seedDetails(\''+k+'\')">Zaden</button></div>'}
+ for(let [type,rs] of Object.entries(recipes)){let r=rs.find(a=>a[0]===k);if(!r)continue;found=true;let machines=s.objects.filter(o=>o.type===type);
+  h+='<div class="product"><span><b>'+buildings[type][1]+' '+buildings[type][0]+'</b><small>'+(Object.keys(r[1]).length?priceText(r[1]):'Geen invoer')+' · '+clock(r[2])+'</small></span>'+(machines.length?'<button onclick="openDialog(\'machine\','+machines[0].id+')">Open werkplaats</button>':'<button onclick="closeDialog();openShop(\'Gebouwen\')">Gebouwen · level '+buildings[type][2]+'</button>')+'</div>'
+ }
+ if(['fish','trout','carp','salmon','eel','goldfish'].includes(k)){found=true;h+='<div class="product"><span>Vang deze vis bij het water. Bekijk de voorwaarden in de viswinkel.</span><button onclick="closeDialog();openFishing()">Vissen</button></div>'}
+ if(['iron','copper','crystal'].includes(k)){found=true;h+='<div class="product"><span>Delven in de diepe mijn vanaf level 30.</span><button onclick="closeDialog();openMine()">Mijn</button></div>'}
+ if(marketCanBuy(k))h+='<button onclick="tradePage(\'buy\',\''+k+'\')">Koop op de markt</button>';
+ if(!found&&!marketCanBuy(k))h+='<p>Ontgrendel een geschikt gebouw of recept door te levelen.</p>';
+ h+='<div class="row" style="margin-top:12px"><button onclick="tradePage(\'sell\')">Verkoop voor munten</button></div>';helpDialog(h)
+}
+function choose(kind,key){
+ cancelTouchPlace();$('tools').parentElement.classList.remove('toolsOpen'); if(kind==='building'){let b=buildings[key];if(!requirement({coins:b[3],wood:b[4],stone:b[5]},{level:b[2],label:b[0]+' bouwen'}))return}
+ if(kind==='land'&&!requirement({coins:25},{label:'Grond kopen'}))return;
+ if(kind==='crop'&&(!s.unlocked.includes(key)||!s.seeds[key])){seedDetails(key);return}selected={kind,key};mode='build';toggleDrawer('');renderShop();renderTools();note(kind==='land'?'Klik op grond naast je terrein om uit te breiden.':'Klik op een vrij vak om '+(kind==='crop'?crops[key][0]:buildings[key][0])+' te plaatsen.')}
+function renderShop(){
+ $('tabs').innerHTML=['Zaden','Gebouwen','Grond'].map(t=>'<button class="'+(tab===t?'selected':'')+'" onclick="setTab(\''+t+'\')">'+t+'</button>').join('');
+ let html='',l=level();
+ if(tab==='Zaden')for(let [k,v] of Object.entries(crops)){
+ let unlocked=s.unlocked.includes(k);
+ html+='<button class="item '+(selected.kind==='crop'&&selected.key===k&&mode==='build'?'selected':'')+'" onclick="seedDetails(\''+k+'\')"><span class="icon">'+v[1]+'</span><span><b>'+v[0]+'</b><small>'+(unlocked?s.seeds[k]+' zaden · '+clock(v[4]):l<v[2]?'Level '+v[2]+' vereist':'Ontgrendelen')+'</small></span><span class="tail">›</span></button>'
+ }
+ if(tab==='Gebouwen')for(let [k,v] of Object.entries(buildings)){html+=shopItem('building',k,v[0],v[1],v[2],v[3]+' 🪙 · '+v[4]+' 🪵 · '+v[5]+' 🪨 · '+v[6]+'×'+v[7],l)}
+ if(tab==='Grond')html=shopItem('land','land','Grondvak','▧',1,'25 🪙 · naast bestaand terrein',l);
+ $('items').innerHTML=html
+}
+function seedDetails(k){
+ let v=crops[k];if(!v)return;dialogType='seeds';activeSeed=k;
+ let unlocked=s.unlocked.includes(k),cost=v[3]*8,l=level();
+ let h='<h2>'+v[1]+' '+v[0]+' zaden</h2><p class="sub">Groeitijd '+clock(v[4])+' · oogst geeft 2 groenten en 10 plantbare zaden.</p>';
+ if(!unlocked)h+='<div class="product"><span>Ontgrendelen<small>Level '+v[2]+' · '+cost+' 🪙</small></span><button class="primary" '+''+' onclick="unlockSeed(\''+k+'\')">Ontgrendel</button></div>';
+ else h+='<div class="product"><span>Voorraad<small>'+s.seeds[k]+' zaden</small></span><button class="primary" '+''+' onclick="plantSeed(\''+k+'\')">'+(s.seeds[k]?'Kies om te planten':'Koop eerst 1 zaad')+'</button></div><div class="product"><span>Koop zaden<small>'+v[3]+' 🪙 per stuk</small></span><div class="row">'+[1,10].map(n=>'<button '+''+' onclick="buySeed(\''+k+'\','+n+')">'+n+' kopen</button>').join('')+'</div></div>';
+ $('dialogBody').innerHTML=h;if(!$('dialog').open)$('dialog').showModal()
+}
+let activeSeed=null;
+function unlockSeed(k){let v=crops[k];if(!v||s.unlocked.includes(k))return;if(!requirement({coins:v[3]*8},{level:v[2],label:v[0]+' ontgrendelen'}))return;s.coins-=v[3]*8;s.unlocked.push(k);s.seeds[k]=(s.seeds[k]||0)+5;record(v[0]+' ontgrendeld · 5 startzaden.');seedDetails(k)}
+function buySeed(k,n){let v=crops[k];if(!v||!s.unlocked.includes(k)||![1,10].includes(n))return;if(!requirement({coins:v[3]*n},{label:n+' zaden kopen'}))return;s.coins-=v[3]*n;s.seeds[k]+=n;record(n+' '+v[0]+' zaden gekocht.');seedDetails(k)}
+function plantSeed(k){if(!s.seeds[k])return buySeed(k,1);closeDialog();choose('crop',k)}
+function shopItem(kind,k,name,icon,lv,desc,l){return '<button class="item '+(selected.kind===kind&&selected.key===k&&mode==='build'?'selected':'')+'" onclick="choose(\''+kind+'\',\''+k+'\')"><span class="icon">'+icon+'</span><span><b>'+name+'</b><small>'+(l<lv?'Level '+lv+' vereist':desc)+'</small></span></button>'}
+function renderTools(){$('tools').innerHTML=[['build','▣ Plaatsen'],['inspect','☞ Inspecteer'],['harvest','🌾 Oogsten'],['move','↔ Verplaatsen']].map(([m,n])=>'<button class="'+(mode===m?'selected':'')+'" onclick="setMode(\''+m+'\')">'+n+'</button>').join('')}
+let moving=null,activeDialogId=null;
+function setMode(m){cancelTouchPlace();$('tools').parentElement.classList.remove('toolsOpen');mode=m;moving=null;renderTools();renderShop();note(({build:'Kies een item en klik op vrije grond.',inspect:'Klik op een gebouw of gewas voor details.',harvest:'Klik op een rijp gewas om te oogsten.',move:'Klik op een gebouw en daarna op een vrije plek.'})[m])}
+function clickTile(x,y){
+ if(x<0||y<0||x>=N||y>=N)return;
+ if(isWater(x,y)&&!land(x,y)){if(canFish())openFishing();else note('Koop grond naast het water om te vissen.');return}
+ let o=at(x,y);
+ if(mode==='inspect'){if(o)inspect(o.id);else note(land(x,y)?'Vrij bouwvak.':'Vergrendelde grond.');return}
+ if(mode==='harvest'){if(o&&o.type==='field')harvest(o);else note('Klik op een gewas.');return}
+ if(mode==='move'){
+  if(moving===null){if(o){moving=o.id;note('Kies een nieuwe plek.')}return}
+  let a=s.objects.find(z=>z.id===moving);if(!a){moving=null;return}let [w,d]=size(a);let oldX=a.x,oldY=a.y;a.x=-100;a.y=-100;
+  if(free(x,y,w,d)){a.x=x;a.y=y;moving=null;record('Object verplaatst.')}else{a.x=oldX;a.y=oldY;note('Daar is niet genoeg vrije grond.')}return
+ }
+ let {kind,key}=selected;
+ if(kind!=='land'&&!land(x,y))return helpDialog('<h2>Grond nodig</h2><p>Koop dit vak via Planten &amp; bouw → Grond voordat je erop bouwt.</p><button class="primary" onclick="closeDialog();openShop(\'Grond\')">Bekijk grond</button>');
+ if(kind==='land'){
+  if(isWater(x,y))return note('Water kun je niet kopen.');
+  if(land(x,y)||![[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>land(x+a,y+b))){note('Kies een vak naast je terrein.');return}
+  if(!requirement({coins:25},{label:'Grond kopen'}))return;s.coins-=25;s.land.push([x,y]);s.xp+=4;record('Nieuw grondvak gekocht.');return
+ }
+ if(kind==='crop'){
+  let c=crops[key];if(!s.seeds[key])return seedDetails(key);
+  if(level()<c[2]||!s.unlocked.includes(key)||!free(x,y,1,1)){note('Kies een vrij vak met voldoende plantbare zaden.');return}
+  s.seeds[key]--;s.objects.push({id:s.next++,type:'field',x,y,crop:key,end:s.elapsed+c[4]});s.xp+=2;record(c[0]+' geplant.');return
+ }
+ let b=buildings[key],cost={wood:b[4],stone:b[5]};
+ if(level()<b[2]||!free(x,y,b[6],b[7])){note('Hier past het gebouw niet. Kies vrije grond.');return}
+ if(!requirement({coins:b[3],...cost},{level:b[2],label:b[0]+' bouwen'}))return;
+ s.coins-=b[3];spend(cost);s.objects.push({id:s.next++,type:key,x,y,queue:[],ready:{}});s.xp+=15;record(b[0]+' gebouwd.');
+}
+function harvest(o){if(s.paused)return note('Hervat het spel.');if(o.end>s.elapsed){note('Nog '+clock(o.end-s.elapsed)+' tot de oogst.');return}if(!requirement({},{space:2,label:'Oogsten'}))return;add(o.crop,2);s.seeds[o.crop]=(s.seeds[o.crop]||0)+10;s.objects=s.objects.filter(z=>z.id!==o.id);s.xp+=10;record(names[o.crop][0]+' geoogst · 2 groenten en 10 zaden.')}
+function inspect(id){
+ let o=s.objects.find(a=>a.id===id);if(!o)return;
+ if(o.type==='field'){openDialog('field',id);return}
+ openDialog('machine',id)
+}
+function orderPool(){
+ let l=level();return Object.keys(names).filter(k=>['fish','trout','carp'].includes(k)?true:k==='goldfish'?s.fishing.rod>=4:['salmon','eel'].includes(k)?s.fishing.rod>=3:['iron','copper','crystal'].includes(k)?l>=30:k!=='wood'&&k!=='stone'&&(crops[k]?crops[k][2]<=l:Object.entries(recipes).some(([b,rs])=>buildings[b][2]<=l&&rs.some(r=>r[0]===k))))
+}
+function fillOrders(){let pool=orderPool();while(s.orders.length<3){let i=s.serial++,k=pool[(i*7+Math.floor(i/3))%pool.length];let n=3+i%5;s.orders.push({id:i,key:k,n,reward:Math.round(names[k][2]*n*1.6),xp:20+n*3})}}
+function deliver(id){if(s.paused)return note('Hervat het spel om te handelen.');let o=s.orders.find(a=>a.id===id);if(!o)return;if(!requirement({[o.key]:o.n},{label:'Bestelling leveren'}))return;add(o.key,-o.n);s.coins+=o.reward;s.xp+=o.xp;s.orders=s.orders.filter(a=>a.id!==id);fillOrders();record('Bestelling geleverd.');if(dialogType==='trade')tradePage('orders');else closeDialog()}
+function enqueue(id,i){if(s.paused)return requirement({},{label:'Productie starten'});let o=s.objects.find(a=>a.id===id),r=o&&recipes[o.type]?.[i];if(!r)return;
+ if(tier(o)<recipeTier(r[0]))return helpUpgrade(id,recipeTier(r[0]));
+ if(o.queue.length>=2+tier(o))return helpDialog('<h2>Wachtrij vol</h2><p>Wacht tot een productie klaar is.</p><button onclick="closeDialog()">Sluiten</button>');
+ if(!requirement(r[1],{label:names[r[0]][0]+' maken'}))return;spend(r[1]);let start=o.queue.length?o.queue[o.queue.length-1].end:s.elapsed;o.queue.push({out:r[0],end:Math.max(s.elapsed,start)+r[2]/(1+(tier(o)-1)*.15)});s.xp+=3;record(names[r[0]][0]+' staat in de wachtrij.');openDialog('machine',id)}
+function helpUpgrade(id,t){helpDialog('<h2>Upgrade nodig</h2><p>Dit recept vereist gebouwniveau '+t+'.</p><button class="primary" onclick="openDialog(\'machine\','+id+')">Bekijk upgrade</button>')}
+function collect(id){if(s.paused)return note('Hervat het spel om op te halen.');let o=s.objects.find(a=>a.id===id);if(!o)return;let n=Object.values(o.ready||{}).reduce((a,v)=>a+v,0);if(!n)return;if(!requirement({},{space:n,label:'Producten ophalen'}))return;for(let [k,v] of Object.entries(o.ready||{})){add(k,v)}o.ready={};s.xp+=n*8;record(n+' producten opgehaald.');openDialog('machine',id)}
+function buyMaterial(k,n){if(!marketCanBuy(k))return;let cost=names[k][2]*n*2;if(!requirement({coins:cost},{space:n,label:n+' × '+names[k][0]+' kopen'}))return;s.coins-=cost;add(k,n);record(names[k][0]+' gekocht.');tradePage('buy',k)}
+function sell(k,n){if(s.paused)return note('Hervat het spel om te verkopen.');if(!names[k]||qty(k)<n)return;add(k,-n);s.coins+=n*names[k][2];s.xp+=n*2;record(names[k][0]+' verkocht.');tradePage('sell')}
+function openDialog(type,id){
+ if(type==='market'){tradePage('buy');return}
+ dialogType=type;let h='';
+ if(type==='market'||type==='storage'){
+  h='<h2>'+(type==='market'?'Boerderijmarkt':'Schuurvoorraad')+'</h2><p class="sub">'+(type==='market'?'Verkoop producten voor munten. Bewaar materialen voor gebouwen.':'Alle grondstoffen en producten op je boerderij.')+'</p>';
+  if(type==='market')h+='<div class="row" style="margin:10px 0"><button class="primary" onclick="closeDialog();setTab(\'Zaden\');note(\'Kies een gewas om zaden te kopen of te ontgrendelen.\')">Zadenwinkel</button></div>';
+  let entries=Object.entries(s.inv).filter(([k,n])=>n>0);
+  h+=entries.length?entries.map(([k,n])=>'<div class="product"><span><b>'+names[k][1]+' '+names[k][0]+'</b><small>'+n+' stuks · '+names[k][2]+' 🪙 per stuk</small></span>'+(type==='market'?'<div class="row"><button onclick="sell(\''+k+'\',1)">1</button><button onclick="sell(\''+k+'\','+n+')">Alles</button></div>':'')+'</div>').join(''):'<p class="empty">Nog geen voorraad.</p>';
+  if(type==='market')h+='<h3 style="margin-top:14px">Grondstoffen kopen</h3>'+['wood','stone','feed'].map(k=>'<div class="product"><span>'+names[k][1]+' '+names[k][0]+'<small>'+names[k][2]*2*5+' 🪙 voor 5</small></span><button '+''+' onclick="buyMaterial(\''+k+'\',5)">Koop 5</button></div>').join('');
+  if(type==='market')h+='<h3 style="margin-top:14px">Gewassen inkopen</h3>'+s.unlocked.map(k=>'<div class="product"><span>'+names[k][1]+' '+names[k][0]+'<small>'+names[k][2]*10+' 🪙 voor 5</small></span><button '+''+' onclick="buyMaterial(\''+k+'\',5)">Koop 5</button></div>').join('');
+  if(type==='storage')h+='<button onclick="openDialog(\'market\')">Naar markt</button>'
+ }else if(type==='machine'){
+  let o=s.objects.find(a=>a.id===id);if(!o)return;
+  h='<h2>'+buildings[o.type][1]+' '+buildings[o.type][0]+'</h2>';
+  activeDialogId=id;
+   if(o.type==='fishKitchen')h+='<p class="sub">Bereid visgerechten en bijzonder aas. Verkoop ze of ruil gerechten bij de viswinkel.</p>';
+   if(o.type==='quarry')h+='<div class="product"><span>Diepe mijn<small>Toegang vanaf level 30</small></span><button '+''+' onclick="openMine()">Betreden</button></div>';
+   let rs=recipes[o.type];if(!rs)h+='<p class="sub">Decoratie voor je boerderij.</p>';
+  if(rs){
+   h+='<p class="sub">Niveau '+tier(o)+' · Wachtrij '+o.queue.length+'/'+(2+tier(o))+'</p>';
+   if(!animalTypes.includes(o.type)&&tier(o)<3){let c=upgradeCost(tier(o));h+='<div class="product"><span>Uitbreiden<small>'+c.coins+' 🪙 · '+c.wood+' 🪵 · '+c.stone+' 🪨</small></span><button '+''+' onclick="upgradeMachine('+id+')">Upgrade</button></div>'}
+
+   if(o.queue.length)h+=o.queue.map((j,i)=>'<div class="line">'+names[j.out][1]+' '+names[j.out][0]+' · '+(i===0?clock(j.end-s.elapsed):'In de rij')+'</div>').join('');
+   let ready=Object.entries(o.ready||{}).filter(([,n])=>n>0);
+   if(ready.length)h+='<div class="product"><span>'+ready.map(([k,n])=>n+' '+names[k][1]).join(' · ')+'</span><button class="primary" onclick="collect('+id+')">Ophalen</button></div>';
+   h+='<h3 style="margin-top:12px">'+(animalTypes.includes(o.type)?'Voeren':'Recepten')+'</h3>'+recipeRows(o,rs,id)
+  }
+ }else if(type==='field'){
+  let o=s.objects.find(a=>a.id===id);if(!o)return;h='<h2>'+names[o.crop][1]+' '+names[o.crop][0]+'</h2><p id="fieldTimer">'+(o.end>s.elapsed?'Rijp over '+clock(o.end-s.elapsed):'Klaar om te oogsten')+'</p><button id="fieldHarvest" class="primary" '+(s.paused||o.end>s.elapsed?'disabled':'')+' onclick="harvestById('+id+')">Oogsten</button>';activeDialogId=id
+ }else if(type==='reset'){h='<h2>Nieuw spel</h2><p>Je huidige voortgang wordt gewist. Exporteer eerst een kopie als je die wilt bewaren.</p><button class="danger" onclick="resetGame()">Wis en begin opnieuw</button>'}
+ $('dialogBody').innerHTML=h;if(!$('dialog').open)$('dialog').showModal()
+}
+function recipeRows(o,rs,id){
+ let rows=rs.map(([out,cost,t],i)=>'<div class="product"><span><b>'+names[out][1]+' '+names[out][0]+'</b><small>'+(Object.keys(cost).length?priceText(cost):'Geen invoer')+' · '+clock(t)+(tier(o)<recipeTier(out)?' · Upgrade '+recipeTier(out):'')+'</small></span><button onclick="enqueue('+id+','+i+')">Start</button></div>');
+ if(o.type==='fishKitchen'&&rows.length>7)return rows.slice(0,7).join('')+'<details><summary>Meer visgerechten ('+(rows.length-7)+')</summary>'+rows.slice(7).join('')+'</details>';
+ return rows.join('')
+}
+function harvestById(id){if(s.paused)return;let o=s.objects.find(a=>a.id===id);if(o)harvest(o);closeDialog()}
+function closeDialog(){if($('dialog').open)$('dialog').close();dialogType='';if(sceneMode==='fish')updateBaitChoices()}
+function togglePause(){tick();s.paused=!s.paused;save();refresh();note(s.paused?'Spel gepauzeerd. Alle timers staan stil.':'Spel hervat.')}
+function manualSave(){tick();save();note(storageOK?'Opgeslagen in deze browser.':'Lokale opslag niet beschikbaar. Exporteer een bestand.')}
+function exportSave(){tick();save();let u=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='highfield-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function resetGame(){s=initial();normalizeWorld(s);normalizeSeeds(s);fillOrders();save();closeDialog();refresh();resetView();note('Nieuwe boerderij gestart.')}
+$('import').addEventListener('change',async e=>{try{let v=JSON.parse(await e.target.files[0].text());if(!valid(v))throw Error();if(confirm('Huidige boerderij vervangen door dit bestand?')){s=v;normalizeWorld(s);normalizeSeeds(s);tick();fillOrders();save();refresh();note('Boerderij geïmporteerd.')}}catch{note('Dit is geen geldig HighField-opslagbestand.')}e.target.value=''});
+function refresh(){
+ let l=level(),pct=l===100?100:Math.min(100,100*(s.xp-threshold(l))/(threshold(l+1)-threshold(l)));
+ $('stats').innerHTML='<div class="stat"><small>Boerderijlevel</small><strong>'+l+' / 100</strong><div class="bar"><i style="width:'+pct+'%"></i></div><small>'+Math.floor(s.xp)+' XP'+(l<100?' · '+threshold(l+1)+' nodig':' · eindlevel')+'</small></div><div class="stat"><small>Munten</small><strong>🪙 '+s.coins+'</strong></div><div class="stat"><small>Terrein</small><strong>'+s.land.length+' / '+N*N+'</strong><small>Grondvakken</small></div><div class="stat"><small>Volgend level</small><strong>'+(l===100?'Voltooid':s.elapsed>=gate(l+1)?'XP nodig':clock(gate(l+1)-s.elapsed))+'</strong><small>Minimumtijd</small></div>';
+ $('pause').innerHTML=s.paused?'<span aria-hidden="true">▶</span><span class="buttonText"> Hervat</span>':'<span aria-hidden="true">⏸</span><span class="buttonText"> Pauze</span>';
+ $('orders').innerHTML=s.orders.map(o=>'<div class="product"><span><b>'+names[o.key][1]+' '+names[o.key][0]+' · '+Math.min(qty(o.key),o.n)+'/'+o.n+'</b><small>'+o.reward+' 🪙 · '+o.xp+' XP</small></span><button '+''+' onclick="deliver('+o.id+')">Lever</button></div>').join('');
+ $('log').innerHTML=s.log.map(t=>'<div class="line">'+String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</div>').join('');
+ renderShop();renderTools();renderExtras()
+}
+let drawerName='';
+const paneNames={shop:'Planten & bouw',storage:'Schuur',mines:'Mijn & productie',orders:'Bestellingen',animals:'Dieren',manage:'Spelbeheer'};
+function toggleDrawer(name){
+ if(name){$('tools').parentElement.classList.remove('toolsOpen');cancelTouchPlace()}
+ if(name===drawerName)name='';drawerName=name;$('drawer').hidden=!name;
+ for(let k of Object.keys(paneNames))$(k+'Pane').hidden=k!==name;
+ if(name){$('drawerTitle').textContent=paneNames[name];renderExtras();if(name==='shop')renderShop()}
+}
+function openShop(t){setTab(t);if(drawerName!=='shop')toggleDrawer('shop')}
+function harvestAll(){
+ if(s.paused)return note('Hervat het spel.');let ripe=s.objects.filter(o=>o.type==='field'&&o.end<=s.elapsed),n=0;
+ for(let o of ripe){if(!room(2))break;add(o.crop,2);s.seeds[o.crop]=(s.seeds[o.crop]||0)+10;s.xp+=10;s.objects=s.objects.filter(z=>z.id!==o.id);n++}
+ if(n)record(n+' gewassen geoogst.');else note(ripe.length?'Schuur vol.':'Er zijn nog geen rijpe gewassen.');
+}
+function feedAll(){
+ if(s.paused)return note('Hervat het spel.');
+ if(s.objects.some(o=>animalTypes.includes(o.type)&&!o.queue.length&&!Object.values(o.ready).some(Boolean))&&!requirement({feed:1},{label:'Dieren voeren'}))return;
+ let n=0;
+ for(let o of s.objects){if(!animalTypes.includes(o.type)||o.queue.length||Object.values(o.ready).some(Boolean)||qty('feed')<1)continue;
+  add('feed',-1);o.queue.push({out:recipes[o.type][0][0],end:s.elapsed+recipes[o.type][0][2]});n++;s.xp+=3
+ }
+ if(n)record(n+' dieren gevoerd.');else note('Geen vrij dier of onvoldoende voer.');
+}
+function collectAnimals(){
+ if(s.paused)return;processQueues();let n=0;
+ for(let o of s.objects.filter(a=>animalTypes.includes(a.type))){for(let [k,v] of Object.entries(o.ready||{})){if(v&&room(v)){add(k,v);s.xp+=v*8;n+=v;delete o.ready[k]}}}
+ if(n)record(n+' dierlijke producten opgehaald.');else note('Geen producten om op te halen of schuur vol.');
+}
+function renderExtras(){
+ $('resources').innerHTML='<span class="resource mobileLevel">Lv '+level()+'</span>'+Object.entries(s.inv).filter(([,n])=>n>0).map(([k,n])=>'<span class="resource">'+names[k][1]+' '+names[k][0]+' '+n+'</span>').join('');
+ let c=upgradeCost(s.storageLevel||1);
+ $('capacity').innerHTML='<div class="product"><span>Opslag '+used()+' / '+capacity()+'<small>Niveau '+(s.storageLevel||1)+'</small></span><button '+''+' onclick="expandStorage()">Vergroot</button></div><div class="bar"><i style="width:'+Math.min(100,100*used()/capacity())+'%"></i></div><p class="sub">Uitbreiding '+c.coins+' 🪙 · '+c.wood+' 🪵 · '+c.stone+' 🪨</p>';
+ $('inventoryPanel').innerHTML=Object.entries(s.inv).filter(([,n])=>n>0).map(([k,n])=>'<div class="line">'+names[k][1]+' '+names[k][0]+' <b>'+n+'</b></div>').join('');
+ $('mineList').innerHTML='<div class="product"><span>⛏ Diepe mijn<small>'+(level()>=30?'Diepte '+s.mine.depth:'Ontgrendelt op level 30')+'</small></span><button '+''+' onclick="openMine()">Betreden</button></div>'+s.objects.filter(o=>['quarry','lumber','mill','oven'].includes(o.type)).map(o=>'<div class="product"><span>'+buildings[o.type][1]+' '+buildings[o.type][0]+'<small>Niveau '+tier(o)+' · '+o.queue.length+' in de rij</small></span><button onclick="openDialog(\'machine\','+o.id+')">Open</button></div>').join('')+'<p class="sub">Koop een steengroeve of houthakplaats via Gebouwen.</p>';
+ $('animalList').innerHTML='<h3>Dier kopen</h3>'+animalTypes.map(k=>'<div class="product"><span>'+buildings[k][1]+' '+buildings[k][0]+'<small>'+(level()<buildings[k][2]?'Level '+buildings[k][2]:buildings[k][3]+' 🪙 · '+buildings[k][4]+' 🪵 · '+buildings[k][5]+' 🪨')+'</small></span><button '+''+' onclick="choose(\'building\',\''+k+'\')">Plaats</button></div>').join('')+'<h3>Je dieren</h3>'+s.objects.filter(o=>animalTypes.includes(o.type)).map(o=>'<div class="product"><span>'+buildings[o.type][1]+' '+buildings[o.type][0]+'<small>'+(o.queue.length?clock(o.queue[0].end-s.elapsed):'Wacht op voer')+'</small></span><button onclick="openDialog(\'machine\','+o.id+')">Open</button></div>').join('');
+}
+function fullscreen(){
+ try{if(document.fullscreenElement){document.exitFullscreen()}else if(document.documentElement.requestFullscreen){let p=document.documentElement.requestFullscreen();if(p?.catch)p.catch(()=>note('Volledig scherm is niet beschikbaar in deze browser.'))}else note('Volledig scherm is niet beschikbaar in deze browser.')}catch{note('Volledig scherm is niet beschikbaar in deze browser.')}
+}
+function showTip(){
+ let ripe=s.objects.filter(o=>o.type==='field'&&o.end<=s.elapsed).length,animal=s.objects.filter(o=>animalTypes.includes(o.type)&&!o.queue.length).length,ready=s.objects.some(o=>Object.values(o.ready||{}).some(Boolean)),order=s.orders.find(o=>qty(o.key)>=o.n);
+ let t=ripe&&room(2)?'Er zijn '+ripe+' rijpe gewassen. Oogst alles via Planten & bouw voor producten en 10 zaden per vak.':
+ used()>=capacity()-2?'Je schuur zit bijna vol. Verkoop voorraad of vergroot de schuur.':
+ ready?'Een machine heeft producten klaar. Open het gebouw om ze op te halen.':
+ order?'Je kunt een bestelling leveren voor '+order.xp+' XP en '+order.reward+' munten.':
+ animal&&qty('feed')?'Je dieren hebben honger. Voer ze via het menu Dieren.':
+ qty('wheat')>=4&&level()>=2?'Maak brood van 4 tarwe in een bakkerij. Brood verkoopt voor 65 munten.':
+ !s.objects.some(o=>o.type==='quarry')&&level()>=2?'Bouw een steengroeve voor steen. Je kunt steen ook op de markt kopen.':
+ 'Plant tarwe of wortels. Verkoop de oogst of maal tarwe tot meel in de molen.';
+ $('tipText').textContent=t;$('tipbox').hidden=false
+}
+function isWater(x,y){
+ return (x>=24&&x<=28&&y>=18&&y<=22)||(x>=30&&x<=35&&y>=25&&y<=30)
+}
+function canFish(){return s.land.some(([x,y])=>[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>isWater(x+a,y+b)&&!land(x+a,y+b)))}
+let tradeTab='orders';
+function tradePage(tab,focus=null){
+ tradeTab=tab;dialogType='trade';
+ let h='<div class="tradeWrap"><h2>Boerderijhandel</h2><p class="sub">🪙 '+s.coins+' munten · Schuur '+used()+'/'+capacity()+'</p><div class="tabs">'+[['orders','Bestellingen'],['sell','Verkopen'],['buy','Markt kopen']].map(([k,n])=>'<button class="'+(k===tab?'selected':'')+'" onclick="tradePage(\''+k+'\')">'+n+'</button>').join('')+'</div>';
+ if(tab==='orders')h+=s.orders.map(o=>'<div class="product"><span><b>'+names[o.key][1]+' '+names[o.key][0]+'</b><small>'+Math.min(qty(o.key),o.n)+' / '+o.n+' · '+o.reward+' 🪙 · '+o.xp+' XP</small></span><button class="primary" '+''+' onclick="deliver('+o.id+')">Lever</button></div>').join('');
+ if(tab==='sell'){
+  let entries=Object.entries(s.inv).filter(([,n])=>n>0);
+  h+=entries.length?entries.map(([k,n])=>'<div class="product"><span><b>'+names[k][1]+' '+names[k][0]+'</b><small>'+n+' stuks · '+names[k][2]+' 🪙 per stuk</small></span><div class="row"><button '+(s.paused?'disabled':'')+' onclick="sell(\''+k+'\',1)">1</button><button class="primary" '+(s.paused?'disabled':'')+' onclick="sell(\''+k+'\','+n+')">Alles</button></div></div>').join(''):'<p class="empty">Je schuur is leeg.</p>';
+ }
+ if(tab==='buy'){
+  h+='<div class="row"><button onclick="closeDialog();openShop(\'Zaden\')">Zadenwinkel</button></div>';
+  let all=['wood','stone','feed',...s.unlocked,...(level()>=30?['iron','copper','crystal']:[])];
+  let keys=focus&&all.includes(focus)?[focus]:all;
+  if(focus)h+='<button onclick="tradePage(\'buy\')">Alle grondstoffen</button>';
+  h+=keys.map(k=>'<div class="product"><span><b>'+names[k][1]+' '+names[k][0]+'</b><small>'+names[k][2]*2+' 🪙 per stuk</small></span><div class="row"><button onclick="buyMaterial(\''+k+'\',1)">1</button><button onclick="buyMaterial(\''+k+'\',5)">Koop 5</button></div></div>').join('');
+ }
+ $('dialogBody').innerHTML=h+'</div>';if(!$('dialog').open)$('dialog').showModal();$('dialog').scrollTop=0
+}
+let sceneMode='',sceneHits=[],sceneCtx=null;
+const sceneCanvas=$('sceneCanvas');
+function sceneSize(){let d=Math.min(2,window.devicePixelRatio||1);sceneCanvas.width=Math.round(CW*d);sceneCanvas.height=Math.round(CH*d);sceneCtx=sceneCanvas.getContext('2d');sceneCtx.setTransform(d,0,0,d,0,0)}
+function enterScene(mode){
+ if(s.paused)return note('Hervat het spel.');closeDialog();toggleDrawer('');$('sceneNotice').textContent='';sceneMode=mode;$('scene').hidden=false;sceneSize();sceneControls();drawScene(0)
+}
+function openFishing(){if(!canFish())return helpDialog('<h2>Grond bij water nodig</h2><p>Koop een aangrenzend vak naast de vijver via Planten &amp; bouw → Grond.</p><button class="primary" onclick="closeDialog();openShop(\'Grond\')">Bekijk grond</button>');enterScene('fish')}
+function openMine(){if(!requirement({},{level:30,label:'Diepe mijn betreden'}))return;enterScene('mine')}
+function leaveScene(){catchShow=null;$('catchBanner').hidden=true;sceneMode='';$('scene').hidden=true;save();refresh()}
+function regenMine(){
+ let m=s.mine;if(!m)return;
+ if(m.energy>=12){m.energyAt=s.elapsed;return}
+ let ticks=Math.floor((s.elapsed-m.energyAt)/20);
+ if(ticks>0){m.energy=Math.min(12,m.energy+ticks);m.energyAt+=ticks*20;if(m.energy>=12)m.energyAt=s.elapsed}
+}
+const rodCosts=[null,{coins:180,food:'grilledFish',n:2},{coins:550,food:'troutDish',n:2},{coins:1400,food:'salmonDish',n:2}];
+const baitLevels={none:0,bait:1,lure:2,glowbait:3};
+let catchShow=null;
+function fishShop(){
+ dialogType='fishshop';let f=s.fishing;
+ let h='<h2>🎣 Viswinkel</h2><p class="sub">Hengel niveau '+f.rod+' · ruil bereide vis voor een betere hengel.</p>';
+ if(f.rod<4){let c=rodCosts[f.rod];h+='<div class="product"><span>Hengel niveau '+(f.rod+1)+'<small>'+c.coins+' 🪙 · '+c.n+' '+names[c.food][1]+' '+names[c.food][0]+'</small></span><button class="primary" '+''+' onclick="upgradeRod()">Upgrade</button></div>'}
+ else h+='<p>Je hengel is maximaal.</p>';
+ h+='<h3>Aas kopen</h3><p class="sub">Goud aas vangt 2 vissen per worp. Lichtaas vangt er 3.</p>'+['bait','lure','glowbait'].map((k,i)=>{let price=[20,65,140][i],food=[null,'grilledFish','troutDish'][i];return '<div class="product"><span>'+names[k][1]+' '+names[k][0]+' · '+qty(k)+' op voorraad<small>'+price+' 🪙 voor 3'+(food?' + 1 '+names[food][0]:'')+'</small></span><button '+''+' onclick="buyBait(\''+k+'\')">Koop 3</button></div>'}).join('');
+ h+='<div class="product"><span>Vissenboek<small>Bekijk alle 30 soorten en hun voorwaarden.</small></span><button onclick="fishBook()">Open boek</button></div>';
+ h+='<p class="sub">Maak visgerechten in de Viskruidenkeuken. Viskruid en basis aas maak je in de molen. Kies je aas in het visscherm.</p>';
+ $('dialogBody').innerHTML=h;if(!$('dialog').open)$('dialog').showModal()
+}
+function upgradeRod(){
+ let f=s.fishing,c=rodCosts[f.rod];if(!c)return;if(!requirement({coins:c.coins,[c.food]:c.n},{label:'Hengel verbeteren'}))return;
+ s.coins-=c.coins;add(c.food,-c.n);f.rod++;s.xp+=25;record('Hengel verbeterd naar niveau '+f.rod+'.');fishShop()
+}
+function buyBait(k){
+ let i=['bait','lure','glowbait'].indexOf(k);if(i<0||s.paused)return;
+ let price=[20,65,140][i],food=[null,'grilledFish','troutDish'][i];
+ if(!requirement({coins:price,...(food?{[food]:1}:{})},{space:Math.max(0,3-(food?1:0)),label:'Aas kopen'}))return;
+ s.coins-=price;if(food)add(food,-1);add(k,3);record('3 × '+names[k][0]+' gekocht.');updateBaitChoices();fishShop()
+}
+function setBait(k){if(k in baitLevels&&(k==='none'||qty(k)>0)){s.fishing.bait=k;save();sceneStatus()}}
+function throwHerb(){
+ let f=s.fishing;if(s.paused||f.boost>0||f.end)return;if(!requirement({fishHerb:1},{label:'Viskruid gebruiken'}))return;
+ add('fishHerb',-1);f.boost=3;record('Viskruid in het water gegooid. Drie verbeterde worpen.');sceneStatus()
+}
+function chooseCatch(f,bait,boost){
+ let b=baitLevels[bait]||0,weights={gewoon:8,ongewoon:5,zeldzaam:2.4,episch:1.15,legendarisch:.5};
+ let pool=fishSpecies.filter(([, , ,rod,minBait,herb])=>f.rod>=rod&&(b>=minBait||(boost&&minBait===1))&&(!herb||boost));
+ let w=pool.map(a=>weights[a[6]]*(boost&&a[6]!=='gewoon'?1.7:1)),total=w.reduce((a,b)=>a+b,0);
+ let roll=noise(f.casts,f.rod*10+b,88)*total;
+ for(let i=0;i<pool.length;i++){roll-=w[i];if(roll<0)return pool[i][0]}return 'fish'
+}
+function fishIllustration(k){
+ let f=fishByKey[k],col=f[7],i=fishSpecies.indexOf(f),long=['eel','loach','amber'].includes(k),h=long?15:23,tail=long?20:27;
+ return '<svg viewBox="0 0 120 68" role="img" aria-label="'+f[1]+'"><path d="M32 34 L5 '+(34-tail*.62)+' L12 34 L5 '+(34+tail*.62)+' Z" fill="'+col+'" stroke="#43534d" stroke-width="1.5"/><path d="M42 25 L58 5 L80 23 Z" fill="'+col+'" stroke="#43534d" stroke-width="1.3"/><path d="M28 34 Q48 '+(34-h)+' 77 '+(34-h*.7)+' Q103 20 113 34 Q101 49 75 '+(34+h*.68)+' Q48 '+(34+h)+' 28 34Z" fill="'+col+'" stroke="#43534d" stroke-width="1.6"/><path d="M59 37 L46 53 L72 42 Z" fill="#ffffff55" stroke="#43534d" stroke-width="1"/>'+Array.from({length:3+i%4},(_,j)=>'<circle cx="'+(43+j*7)+'" cy="'+(30+(j%2)*7)+'" r="1.8" fill="#344c4980"/>').join('')+'<circle cx="98" cy="30" r="4" fill="#fff1c8"/><circle cx="99" cy="30" r="2" fill="#253b37"/></svg>'
+}
+function fishBook(filter='all'){
+ dialogType='fishbook';let caught=s.fishing.caught||{},count=fishSpecies.filter(([k])=>caught[k]>0).length;
+ let list=fishSpecies.filter(([k])=>filter==='all'||(filter==='caught'?caught[k]>0:!caught[k]));
+ let h='<div class="fishBook"><h2>📖 Vissenboek</h2><p class="sub">'+count+' / '+fishSpecies.length+' soorten gevangen</p><div class="bar"><i style="width:'+100*count/fishSpecies.length+'%"></i></div>';
+ h+='<div class="tabs">'+[['all','Alle'],['caught','Gevangen'],['missing','Nog te vangen']].map(([k,n])=>'<button class="'+(k===filter?'selected':'')+'" onclick="fishBook(\''+k+'\')">'+n+'</button>').join('')+'<button onclick="fishShop()">Viswinkel</button></div>';
+ h+='<div class="fishGrid">'+list.map(([k,n,price,rod,bait,herb,rarity])=>{
+  let baitName=['Geen aas nodig','Basis aas of viskruid','Goud aas','Lichtaas'][bait];
+  return '<article class="fishCard">'+fishIllustration(k)+'<b>'+n+'</b><small>'+rarity+' · '+price+' 🪙</small><span class="fishState">'+(caught[k]?'✓ '+caught[k]+' gevangen':'Nog niet gevangen')+'</span><small>Hengel '+rod+' · '+baitName+(herb?' + viskruid':'')+'</small></article>'
+ }).join('')+'</div></div>';
+ $('dialogBody').innerHTML=h;if(!$('dialog').open)$('dialog').showModal();$('dialog').scrollTop=0
+}
+
+function sceneControls(){
+ if(sceneMode==='fish'){
+  $('sceneTitle').textContent='🎣 Viswater';$('sceneActions').innerHTML='<div class="row"><span id="sceneStatus"></span><button class="primary" id="sceneAction" onclick="fishAction()"></button><button id="herbAction" onclick="throwHerb()">🌿 Viskruid gooien</button><select id="baitChoice" aria-label="Kies aas" onchange="setBait(this.value)"></select><button onclick="fishShop()">🎣 Viswinkel</button><button onclick="fishBook()">📖 Vissenboek</button></div>';updateBaitChoices()
+ }else if(sceneMode==='mine'){
+  $('sceneTitle').textContent='⛏ Diepe mijn';$('sceneActions').innerHTML='<div class="row"><span id="sceneStatus"></span><button class="primary" id="depthAction" onclick="nextDepth()">Dieper</button></div>'
+ }
+ sceneStatus()
+}
+function updateBaitChoices(){
+ let el=$('baitChoice');if(!el)return;let f=s.fishing;
+ if(f.bait!=='none'&&!qty(f.bait))f.bait='none';
+ el.innerHTML=[['none','Zonder aas'],['bait','Basis aas'],['lure','Goud aas · 2 vissen'],['glowbait','Lichtaas · 3 vissen']].map(([k,n])=>'<option value="'+k+'" '+(f.bait===k?'selected':'')+' '+(k!=='none'&&!qty(k)?'disabled':'')+'>'+n+(k==='none'?'':' · '+qty(k))+'</option>').join('');
+}
+function sceneStatus(){
+ if(!sceneMode)return;
+ if(sceneMode==='fish'){
+  let f=s.fishing,remaining=Math.max(0,f.end-s.elapsed);
+  $('sceneInfo').textContent='Hengel '+f.rod+' · Viskruid '+f.boost+' worpen · '+qty('fishHerb')+' kruid op voorraad';
+  $('herbAction').disabled=f.boost>0||!!f.end;
+  $('baitChoice').disabled=!!f.end;
+  $('sceneStatus').textContent=remaining>0?'Wachten · '+clock(remaining):f.end?'Er is beet!':'Klaar om te vissen';
+  $('sceneAction').textContent=f.end?(remaining>0?'Wachten':'Haal op'):'Werp uit';
+  $('sceneAction').disabled=s.paused||remaining>0
+ }else{
+  regenMine();let m=s.mine;
+  $('sceneInfo').textContent='Diepte '+m.depth+' · Energie '+m.energy+'/12';
+  $('sceneStatus').textContent=m.dug.length+'/15 stenen · Klik op een rots om te delven.';
+  $('depthAction').disabled=s.paused||m.dug.length<10
+ }
+}
+function fishAction(){
+ if(s.paused||!canFish())return;let f=s.fishing;
+ if(!f.end){
+  let bait=f.bait;if(bait!=='none'&&!qty(bait)){bait='none';f.bait='none'}
+  if(bait!=='none')add(bait,-1);let boosted=f.boost>0;if(boosted)f.boost--;
+  f.catch=chooseCatch(f,bait,boosted);f.catchCount=({lure:2,glowbait:3})[bait]||1;f.end=s.elapsed+8+(f.casts*7%11);
+  updateBaitChoices();record('Vislijn uitgegooid.')
+ }
+ else if(f.end<=s.elapsed){
+  if(!requirement({},{space:f.catchCount||1,label:'Vangst ophalen'}))return;
+  let k=f.catch||'fish',n=f.catchCount||1;add(k,n);f.caught[k]=(f.caught[k]||0)+n;s.xp+=12*n;f.casts++;f.end=0;f.catch=null;f.catchCount=1;
+  catchShow={key:k,until:Date.now()+5000};
+  $('catchBanner').textContent='Gevangen · '+n+' × '+names[k][0]+' · '+names[k][2]+' 🪙';$('catchBanner').hidden=false;
+  updateBaitChoices();record(n+' × '+names[k][0]+' gevangen.');
+ }
+ sceneStatus()
+}
+function digTile(i){
+ if(sceneMode!=='mine'||s.paused||i<0||i>=15)return;regenMine();let m=s.mine;
+ if(m.dug.includes(i))return note('Deze rots is al gedolven.');
+ if(m.energy<1){sceneStatus();return}
+ if(!room(1))return note('Schuur vol.');
+ if(m.energy===12)m.energyAt=s.elapsed;
+ let v=noise(i,m.depth,55),k=v>.91?'crystal':v>.61?'iron':v>.30?'copper':'stone';
+ m.energy--;m.dug.push(i);add(k,1);s.xp+=12;record(names[k][0]+' gedolven.');sceneStatus()
+}
+function nextDepth(){
+ if(s.paused)return;let m=s.mine;if(m.dug.length<10)return;
+ m.depth++;m.dug=[];s.xp+=25;record('Mijnlaag '+m.depth+' bereikt.');sceneStatus()
+}
+function scenePoly(c,points,fill,stroke){
+ c.beginPath();c.moveTo(...points[0]);for(let p of points.slice(1))c.lineTo(...p);c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke()}
+}
+function sceneEllipse(c,x,y,rx,ry,col){c.beginPath();c.ellipse(x,y,Math.max(1,rx),Math.max(1,ry),0,0,Math.PI*2);c.fillStyle=col;c.fill()}
+const fishColors={
+ fish:['#759fa6','#416c79','#b9d1c8'],trout:['#91aa83','#50795c','#dfb59d'],
+ carp:['#bd9b54','#826937','#ebcf8b'],salmon:['#d58a81','#96564e','#eac3a1'],
+ eel:['#718473','#3c5a51','#a4b9a0'],goldfish:['#f4b64f','#c87427','#ffe18b']
+};
+function shade(hex,factor){
+ let n=parseInt(hex.slice(1),16),v=[n>>16,(n>>8)&255,n&255].map(c=>Math.max(0,Math.min(255,Math.round(c*factor))));
+ return '#'+v.map(c=>c.toString(16).padStart(2,'0')).join('')
+}
+for(let [k,,,,,,,col] of fishSpecies)if(!fishColors[k])fishColors[k]=[col,shade(col,.65),shade(col,1.3)];
+function drawFish(c,key,x,y,len,dir,t,alpha=1){
+ let [mid,dark,light]=fishColors[key]||fishColors.fish,elong=['eel','loach','amber'].includes(key)?1.7:1;
+ c.save();c.translate(x,y);c.scale(dir*len/100,len/100);c.globalAlpha=alpha;
+ let wave=Math.sin(t*.006+x*.02)*7,body=elong*30,tail=-body;
+ // Staart en vinnen bewegen mee met de zwemslag.
+ scenePoly(c,[[tail+3,0],[tail-22,-15+wave],[tail-17,wave*.6],[tail-23,15+wave]],dark,mid);
+ scenePoly(c,[[-body*.65,-9],[-body*.18,-23],[body*.36,-11]],dark,mid);
+ let g=c.createLinearGradient(0,-15,0,17);g.addColorStop(0,dark);g.addColorStop(.42,mid);g.addColorStop(.86,light);g.addColorStop(1,mid);
+ c.beginPath();c.moveTo(tail,0);c.bezierCurveTo(-body*.55,-19,body*.72,-19,body+7,-1);c.bezierCurveTo(body*.73,17,-body*.48,17,tail,0);c.fillStyle=g;c.fill();
+ scenePoly(c,[[0,2],[-12,14],[-15,5]],mid,dark);
+ for(let i=0;i<5;i++){let xx=-body*.55+i*body*.23;sceneEllipse(c,xx,-3+(i%2)*4,1.4,1.1,key==='trout'?'#9a574a':dark)}
+ sceneEllipse(c,body-1,-3,3.8,3.8,'#f3e7ba');sceneEllipse(c,body,-3,1.8,1.8,'#263b3b');
+ c.restore()
+}
+function drawScene(t){
+ if(!sceneMode||!sceneCtx)return;let c=sceneCtx,w=CW,h=CH;
+ if(sceneMode==='fish'){
+  let sky=c.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#83bdcb');sky.addColorStop(.47,'#e3dfb5');sky.addColorStop(.48,'#62a7a5');sky.addColorStop(1,'#356f78');c.fillStyle=sky;c.fillRect(0,0,w,h);
+  sceneEllipse(c,w*.76,h*.20,h*.045,h*.045,'#f8e3a0');
+  for(let j=0;j<3;j++){let pts=[[0,h*.5]];for(let x=0;x<=w+10;x+=10)pts.push([x,h*(.34+j*.045)+Math.sin(x/w*12+j)*h*.035]);pts.push([w,h*.51]);scenePoly(c,pts,['#9ab9a4','#779c83','#557e67'][j])}
+  for(let j=0;j<70;j++){let x=noise(j,3)*w,y=h*(.5+noise(j,4)*.5),len=5+noise(j,5)*24;c.strokeStyle='#c1e0cf66';c.lineWidth=1.5;c.beginPath();c.moveTo(x,y);c.lineTo(x+len,y+Math.sin(t*.001+j)*2);c.stroke()}
+  let f=s.fishing,swimKeys=['fish','trout','carp',...(f.rod>=3?['salmon','eel']:[]),...(f.rod>=4?['goldfish']:[])];
+  for(let i=0;i<swimKeys.length;i++){
+   let phase=t*.00019+i*1.72,x=w*(.5+Math.sin(phase)*.40),y=h*(.73+(i%3)*.075)+Math.sin(t*.001+i)*h*.014;
+   drawFish(c,swimKeys[i],x,y,Math.min(83,Math.max(33,w*.075))*(.8+(i%3)*.15),Math.cos(phase)>=0?1:-1,t+i*700,.70)
+  }
+  for(let i=0;i<24;i++){let x=noise(i,9)*w,y=h*(.98-((noise(i,10)+t*.000035)%1)*.43);sceneEllipse(c,x+Math.sin(t*.001+i)*5,y,1.8,1.8,'#c7e6d466')}
+  if(f.boost>0)for(let i=0;i<20;i++){let x=w*.55+Math.sin(t*.001+i*2)*w*.15,y=h*(.54+noise(i,22)*.15);sceneEllipse(c,x,y,2,2,'#d7d47caa')}
+  let bite=f.end>0&&f.end<=s.elapsed;
+  let bx=w*.57+Math.sin(t*.002)*3,by=h*.66+Math.sin(t*(bite ? .018 : .003))*(bite?8:3);
+  c.strokeStyle='#493e30';c.lineWidth=Math.max(3,h*.006);c.beginPath();c.moveTo(w*.05,h*.95);c.quadraticCurveTo(w*.23,h*.42,w*.43,h*.46);c.stroke();
+  if(s.fishing.end){c.strokeStyle='#e7e1bc';c.lineWidth=1.5;c.beginPath();c.moveTo(w*.43,h*.46);c.quadraticCurveTo(w*.51,h*.53,bx,by);c.stroke();sceneEllipse(c,bx,by,7,3,'#a4d5c6');sceneEllipse(c,bx,by-4,4,6,'#efca87');sceneEllipse(c,bx,by-8,4,3,'#d66a4d')}
+  if(catchShow){
+   if(Date.now()>catchShow.until){catchShow=null;$('catchBanner').hidden=true}
+   else{let x=w*.5,y=h*.49;sceneEllipse(c,x,y,Math.min(w*.22,160),Math.min(w*.105,72),'#f2df9e33');drawFish(c,catchShow.key,x,y,Math.min(w*.43,280),1,t,1)}
+  }
+ }else if(sceneMode==='mine'){
+  let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#20272d');g.addColorStop(.5,'#4e4b46');g.addColorStop(1,'#282b2e');c.fillStyle=g;c.fillRect(0,0,w,h);
+  for(let i=0;i<45;i++){let x=noise(i,1)*w,y=noise(i,2)*h,r=15+noise(i,3)*60;scenePoly(c,[[x-r,y],[x-r*.4,y-r*.6],[x+r*.7,y-r*.5],[x+r,y+r*.3],[x,y+r*.6]],['#414340','#373b39','#4a4941'][i%3])}
+  let cell=Math.min(w*.16,h*.20,150),left=(w-cell*5)/2,top=(h-cell*3)/2;sceneHits=[];
+  for(let i=0;i<15;i++){
+   let x=left+(i%5)*cell,y=top+Math.floor(i/5)*cell,p=cell*.07;sceneHits.push({x,y,w:cell,h:cell,i});
+   if(s.mine.dug.includes(i)){scenePoly(c,[[x+p,y+p],[x+cell-p,y+p],[x+cell-p,y+cell-p],[x+p,y+cell-p]],'#252b2a','#51534b');continue}
+   scenePoly(c,[[x+p,y+cell*.28],[x+cell*.28,y+p],[x+cell*.75,y+p],[x+cell-p,y+cell*.25],[x+cell-p,y+cell*.79],[x+cell*.72,y+cell-p],[x+cell*.22,y+cell-p],[x+p,y+cell*.72]],'#77776b','#242c2b');
+   scenePoly(c,[[x+p,y+cell*.28],[x+cell*.28,y+p],[x+cell*.75,y+p],[x+cell-p,y+cell*.25],[x+cell*.65,y+cell*.42],[x+cell*.28,y+cell*.4]],'#969182');
+   scenePoly(c,[[x+cell*.28,y+cell*.4],[x+cell*.65,y+cell*.42],[x+cell-p,y+cell*.25],[x+cell-p,y+cell*.79],[x+cell*.72,y+cell-p],[x+cell*.6,y+cell*.65]],'#62665e');
+   let v=noise(i,s.mine.depth,55),color=v>.91?'#83cbd4':v>.61?'#aab5ac':v>.30?'#ca9166':'#85877c';
+   for(let j=0;j<3;j++){let xx=x+cell*(.3+j*.18),yy=y+cell*(.53+noise(i,j)*.19),r=cell*.09;scenePoly(c,[[xx-r,yy],[xx,yy-r],[xx+r,yy],[xx,yy+r]],color)}
+  }
+ }
+}
+sceneCanvas.addEventListener('pointerup',e=>{
+ if(sceneMode!=='mine')return;let r=sceneCanvas.getBoundingClientRect(),x=(e.clientX-r.left)*CW/r.width,y=(e.clientY-r.top)*CH/r.height;
+ let hit=sceneHits.find(a=>x>=a.x&&x<a.x+a.w&&y>=a.y&&y<a.y+a.h);if(hit)digTile(hit.i)
+});
+
+const canvas=$('world'),ctx=canvas.getContext('2d'),TW=42,TH=21;let CW=1000,CH=650;
+let scale=1,panX=0,panY=0,hover=null,hits=[],drag=null,frameTime=0;
+function zoom(d){scale=Math.max(.35,Math.min(3.5,scale*(d>0?1.18:1/1.18)))}
+function resetView(){scale=Math.max(.65,Math.min(1.7,CW<650?1:CW/900,CH/520));panX=0;panY=0}
+function resizeWorld(){CW=Math.max(1,window.innerWidth||1000);CH=Math.max(1,window.innerHeight||650);let d=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(CW*d);canvas.height=Math.round(CH*d);ctx.setTransform(d,0,0,d,0,0)}
+
+function P(x,y,z=0){return [CW/2+((x-y)*TW/2)*scale+panX,CH/2+((x+y-40)*TH/2-z)*scale+panY]}
+function poly(ps,fill,stroke=null,width=1){ctx.beginPath();ctx.moveTo(...ps[0]);for(let p of ps.slice(1))ctx.lineTo(...p);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
+function ellipse(x,y,rx,ry,c){ctx.beginPath();ctx.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,Math.PI*2);ctx.fillStyle=c;ctx.fill()}
+function line(a,b,c,w=1){ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.stroke()}
+function noise(x,y,k=0){let a=Math.sin(x*127.1+y*311.7+k*74.7)*43758.5453;return a-Math.floor(a)}
+function tile(x,y,z=0){return [P(x,y,z),P(x+1,y,z),P(x+1,y+1,z),P(x,y+1,z)]}
+function slab(x,y,w,d,z,h,top,front,side,hit=null){
+ let a=[P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)],b=[P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)],c=[P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)];
+ for(let [ps,col] of [[a,front],[b,side],[c,top]]){poly(ps,col,'#514e3844',.8*scale);if(hit!==null)hits.push({ps,id:hit})}
+}
+function backdrop(){
+ let g=ctx.createLinearGradient(0,0,0,CH);g.addColorStop(0,'#87bfc0');g.addColorStop(.38,'#d7e4bf');g.addColorStop(1,'#a4bf91');ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);
+ ellipse(850,55,26,26,'#f9e6a3');
+ for(let [base,amp,col,phase] of [[112,24,'#a6c8af',1],[150,22,'#86b399',3],[193,24,'#739b78',2]]){
+  ctx.beginPath();ctx.moveTo(0,CH);ctx.lineTo(0,base);
+  for(let x=0;x<=CW;x+=5)ctx.lineTo(x,base+Math.sin(x/110+phase)*amp+Math.sin(x/54)*amp*.25);
+  ctx.lineTo(CW,CH);ctx.closePath();ctx.fillStyle=col;ctx.fill()
+ }
+ for(let [x,y,k] of [[120,53,1],[405,33,.7],[720,82,.6]]){ellipse(x,y,35*k,8*k,'#e1ead5');ellipse(x-9*k,y-5*k,17*k,9*k,'#e1ead5');ellipse(x+10*k,y-6*k,18*k,10*k,'#e1ead5')}
+}
+let landRef=null,landLen=-1,landSet=new Set();
+function ownedSet(){if(landRef!==s.land||landLen!==s.land.length){landRef=s.land;landLen=s.land.length;landSet=new Set(s.land.map(p=>p.join(',')))}return landSet}
+function terrain(){
+ // De verhoogde rand geeft het terrein een zichtbare doorsnede.
+ for(let [a,b,col] of [[P(0,N),P(N,N),'#927247'],[P(N,0),P(N,N),'#765a39']]){
+  poly([a,b,[b[0],b[1]+18*scale],[a[0],a[1]+18*scale]],col,'#6f583b');
+  line([a[0],a[1]+9*scale],[b[0],b[1]+9*scale],'#ad8b59',1.5*scale)
+ }
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  let center=P(x+.5,y+.5);if(center[0]<-50*scale||center[0]>CW+50*scale||center[1]<-40*scale||center[1]>CH+40*scale)continue;
+  let own=land(x,y),n=noise(x,y);
+  if(isWater(x,y)&&!own){
+   poly(tile(x,y),['#59a9aa','#62b2af','#65b6b1'][Math.floor(n*3)],'#489b9b66',.7);
+   let q=P(x+.5,y+.5,1);line([q[0]-5*scale,q[1]],[q[0]+5*scale,q[1]],'#9bd3c5',1.2*scale);continue
+  }
+  let col=own?['#a3c77a','#a7ca80','#a0c477'][Math.floor(n*3)]:['#87ae70','#8bb374','#90b77a'][Math.floor(n*3)];
+  poly(tile(x,y),col,own?'#89ad663f':'#72965e30',.65);
+  if(scale>.8)for(let k=0;k<2;k++){
+   let q=P(x+.15+noise(x,y,k+1)*.7,y+.15+noise(y,x,k+8)*.7,1);
+   if(noise(x,y,k+20)>.86){ellipse(q[0],q[1]-2*scale,2.1*scale,1.8*scale,'#eee0a1');line(q,[q[0],q[1]-3*scale],'#72934f',scale)}
+   else{line(q,[q[0]-1.5*scale,q[1]-2.3*scale],'#71994f',.8*scale)}
+  }
+ }
+}
+function tree(x,y,k=0,id=null){
+ let q=P(x,y),r=15*scale;
+ ellipse(q[0]+4*scale,q[1],r*1.1,5*scale,'#405e3844');
+ slab(x-.055,y-.055,.11,.11,0,21,'#aa804f','#90673d','#735033',id);
+ let cy=q[1]-29*scale;
+ if(k%2===1){
+  for(let j=0;j<3;j++){let yy=cy+9*scale-j*10*scale,w=(17-j*3)*scale;poly([[q[0]-w,yy],[q[0],yy-25*scale],[q[0]+w,yy]],['#487b50','#588c57','#69a065'][j],'#477349',scale)}
+ }else{
+  ellipse(q[0]+2*scale,cy+3*scale,r*1.12,r*.9,'#4e804b');
+  for(let j=0;j<7;j++){let a=j*2.4,rr=j?9*scale:0;ellipse(q[0]+Math.cos(a)*rr,cy+Math.sin(a)*rr*.75,10*scale,9*scale,['#699a51','#80ac5c','#91b969','#74a454'][j%4])}
+  for(let j=0;j<4;j++){let a=j*2.4;ellipse(q[0]+Math.cos(a)*10*scale,cy+Math.sin(a)*7*scale,2.3*scale,2*scale,'#e2b65c')}
+ }
+ if(id!==null)hits.push({ps:[[q[0]-r,cy-r],[q[0]+r,cy-r],[q[0]+r,q[1]],[q[0]-r,q[1]]],id})
+}
+function field(o){
+ let x=o.x,y=o.y,c=crops[o.crop],ready=o.end<=s.elapsed,progress=ready?1:Math.max(0,1-(o.end-s.elapsed)/c[4]);
+ poly([P(x+.05,y+.05,1),P(x+.95,y+.05,1),P(x+.95,y+.95,1),P(x+.05,y+.95,1)],'#926540','#765337',scale);
+ for(let i=0;i<4;i++){let u=.15+i*.23;line(P(x+u,y+.1,2),P(x+u,y+.9,2),'#ae8050',1.4*scale)}
+ for(let i=0;i<3;i++)for(let j=0;j<2;j++){
+  let q=P(x+.23+i*.27,y+.28+j*.42,3),h=(3+progress*15)*scale;
+  line(q,[q[0],q[1]-h],'#4f813e',1.6*scale);
+  ellipse(q[0]-3*scale,q[1]-h*.55,4*scale,2.2*scale,'#659b49');ellipse(q[0]+3*scale,q[1]-h*.78,4*scale,2*scale,'#86ae54');
+  if(ready)ellipse(q[0]+scale,q[1]-h*.55,3.8*scale,3.4*scale,c[7])
+ }
+ if(ready){let q=P(x+.5,y+.5,22);ellipse(q[0],q[1],3*scale,3*scale,'#fff0a7')}
+ hits.push({ps:tile(x,y,5),id:o.id})
+}
+function drawAnimal(o,t){
+ let q=P(o.x+.5,o.y+.5),u=scale,b=Math.sin(t*.002+o.id)*1.3*u,kind=o.type;
+ let col={hen:'#f4e3bf',cow:'#e8d8ba',sheep:'#f2e8d5',pig:'#e99f91'}[kind],r=kind==='cow'?13:kind==='hen'?7:10;
+ ellipse(q[0]+3*u,q[1],(r+4)*u,4*u,'#435c3944');
+ for(let dx of [-r*.55,r*.55])line([q[0]+dx*u,q[1]-7*u],[q[0]+dx*u,q[1]],'#81634c',2.8*u);
+ let cy=q[1]-(r+3)*u+b;ellipse(q[0],cy,r*u,r*.7*u,col);
+ if(kind==='cow'){ellipse(q[0]-4*u,cy-3*u,5*u,5*u,'#725845');ellipse(q[0]+6*u,cy+2*u,4*u,3*u,'#725845')}
+ if(kind==='sheep')for(let j=0;j<5;j++)ellipse(q[0]+Math.cos(j*1.25)*6*u,cy+Math.sin(j*1.25)*4*u,5*u,4*u,'#f8efdc');
+ ellipse(q[0]+r*.82*u,cy-2*u,5*u,5*u,kind==='sheep'?'#75604c':col);
+ ellipse(q[0]+(r+1)*u,cy-3*u,1.1*u,1.1*u,'#40382b');
+ if(kind==='hen')ellipse(q[0]+r*.8*u,cy-7*u,2.4*u,2*u,'#c55943');
+ if(kind==='pig')ellipse(q[0]+(r+4)*u,cy,u*3,u*2,'#ce776d');
+ hits.push({ps:[[q[0]-(r+5)*u,cy-(r+5)*u],[q[0]+(r+8)*u,cy-(r+5)*u],[q[0]+(r+8)*u,q[1]+3*u],[q[0]-(r+5)*u,q[1]+3*u]],id:o.id});
+ if(Object.values(o.ready||{}).some(Boolean)){ellipse(q[0],cy-13*u,3*u,3*u,'#f3d16f')}
+}
+function structure(o,t){
+ let [w,d]=size(o),x=o.x,y=o.y,id=o.id,type=o.type;
+ if(animalTypes.includes(type)){drawAnimal(o,t);return}
+ if(type==='tree'){tree(x+.5,y+.5,0,id);return}
+ if(type==='fence'){slab(x+.08,y+.43,.84,.12,3,12,'#d4ad75','#b88e56','#997044',id);return}
+ if(type==='fountain'){
+  slab(x+.08,y+.08,.84,.84,0,5,'#aeb7a2','#858f7e','#6e796b',id);
+  poly([P(x+.17,y+.17,6),P(x+.83,y+.17,6),P(x+.83,y+.83,6),P(x+.17,y+.83,6)],'#71b9b6');
+  slab(x+.43,y+.43,.14,.14,6,16,'#c7cbb2','#9da58e','#858d7b');return
+ }
+ let colors={mill:['#d6a86a','#b6884e','#966c40','#597f78','#45665f'],oven:['#d69a72','#bc7954','#9d6043','#a65f49','#844837'],lumber:['#c39a62','#a67b48','#89613a','#748b6e','#596e56'],quarry:['#b8b8a0','#969881','#797d68','#718279','#52665d'],coop:['#e1b976','#c29959','#a77b43','#b16c4a','#8e5039'],dairy:['#e3cf9e','#c5ad7f','#a99267','#739391','#537673'],sugar:['#dfbd8e','#bf996c','#a37d52','#a9778d','#89576d'],loom:['#d5bb99','#b29977','#997f60','#887d9b','#6d617e'],press:['#dfb489','#bc9169','#a2744f','#708c64','#536c49'],kiln:['#c78c66','#ac724f','#90583b','#876c60','#6c5449'],coffeehouse:['#d6b890','#b59670','#997a56','#795f4c','#5f4737'],garden:['#c7cfa3','#a6b084','#889466','#669582','#4c7464']};
+ let [wall,front,side,roof,roof2]=colors[type]||colors.lumber;
+ let q=P(x+w*.6,y+d*.6);ellipse(q[0],q[1]+2*scale,w*13*scale,6*scale,'#435c3944');
+ let h=type==='mill'?28:26;
+ slab(x+.08,y+.08,w-.16,d-.16,1,5,'#bbb69b','#9c947b','#827b65',id);
+ let xx=x+.13,yy=y+.13,ww=w-.26,dd=d-.26;
+ slab(xx,yy,ww,dd,6,h,wall,front,side,id);
+ for(let u=.17;u<ww;u+=.22)line(P(xx+u,yy+dd+.005,8),P(xx+u,yy+dd+.005,h+5),'#79573555',scale);
+ let z=h+6,rh=z+16,r=yy+dd/2;
+ let roofA=[P(xx-.08,yy-.08,z),P(xx+ww+.08,yy-.08,z),P(xx+ww+.08,r,rh),P(xx-.08,r,rh)];
+ let roofB=[P(xx-.08,r,rh),P(xx+ww+.08,r,rh),P(xx+ww+.08,yy+dd+.08,z),P(xx-.08,yy+dd+.08,z)];
+ let gable=[P(xx+ww,yy,z),P(xx+ww,yy+dd,z),P(xx+ww,r,rh)];
+ for(let [ps,col] of [[gable,wall],[roofA,roof2],[roofB,roof]]){poly(ps,col,'#45554b77',scale);hits.push({ps,id})}
+ for(let u=.1;u<ww;u+=.2)line(P(xx+u,r,rh+.3),P(xx+u,yy+dd+.08,z+.3),'#344d474f',scale);
+ line(P(xx-.08,r,rh),P(xx+ww+.08,r,rh),'#c1c6a4',2*scale);
+ function panel(u,zz,pw,ph,c){let ps=[P(xx+u,yy+dd+.012,zz),P(xx+u+pw,yy+dd+.012,zz),P(xx+u+pw,yy+dd+.012,zz+ph),P(xx+u,yy+dd+.012,zz+ph)];poly(ps,c,'#ead3a0',1.6*scale);hits.push({ps,id});return ps}
+ panel(ww*.36,7,ww*.28,17,'#70513b');
+ if(ww>1){let p=panel(ww*.1,17,ww*.16,11,'#8eb6ad');line(p[0],p[2],'#e8d7a7',scale)}
+ if(type==='mill'){
+  let p=P(xx+ww*.53,yy+dd+.12,z+5),cx=p[0],cy=p[1],a=t*.00045;
+  for(let i=0;i<4;i++){let ang=a+i*Math.PI/2,dx=Math.cos(ang),dy=Math.sin(ang);line([cx,cy],[cx+dx*31*scale,cy+dy*31*scale],'#795738',2.2*scale);
+   let ax=cx+dx*11*scale,ay=cy+dy*11*scale,bx=cx+dx*31*scale,by=cy+dy*31*scale;
+   poly([[ax,ay],[bx,by],[bx-dy*7*scale,by+dx*7*scale],[ax-dy*5*scale,ay+dx*5*scale]],'#e4d3a6','#9b8254',scale)
+  }ellipse(cx,cy,4*scale,4*scale,'#805b38')
+ }
+ if(o.ready&&Object.values(o.ready).some(n=>n>0)){let p=P(x+w*.5,y+d*.5,rh+14);ellipse(p[0],p[1],8*scale,8*scale,'#f4cb70');line([p[0],p[1]-4*scale],[p[0],p[1]+3*scale],'#765323',2*scale)}
+}
+function inside(q,ps){let yes=false;for(let i=0,j=ps.length-1;i<ps.length;j=i++){let [a,b]=ps[i],[c,d]=ps[j];if((b>q[1])!==(d>q[1])&&q[0]<(c-a)*(q[1]-b)/(d-b)+a)yes=!yes}return yes}
+function gridAt(q){let a=(q[0]-CW/2-panX)/scale,b=(q[1]-CH/2-panY)/scale;return [Math.floor(a/TW+b/TH+20),Math.floor(b/TH-a/TW+20)]}
+function objectHit(q){for(let i=hits.length-1;i>=0;i--)if(inside(q,hits[i].ps))return s.objects.find(o=>o.id===hits[i].id);return null}
+function render(t){
+ frameTime=t;backdrop();hits=[];terrain();
+ let objs=[...s.objects];
+ // Verspreide bomen buiten het gekochte terrein.
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(land(x,y)||isWater(x,y)||noise(x,y,31)<.965)continue;let q=P(x,y);if(q[0]<-60||q[0]>CW+60||q[1]<-60||q[1]>CH+60)continue;objs.push({type:'wild',x:x+.5,y:y+.5,id:null})}
+ objs.sort((a,b)=>(a.x+a.y+(a.type==='field'?1:a.type==='wild'?0: size(a)[0]*.5+size(a)[1]*.5))-(b.x+b.y+(b.type==='field'?1:b.type==='wild'?0:size(b)[0]*.5+size(b)[1]*.5)));
+ for(let o of objs){if(o.type==='wild')tree(o.x,o.y,Math.floor(o.x)%2);else if(o.type==='field')field(o);else structure(o,t)}
+ if(touchTile||hover){
+  let [x,y]=touchTile||hover;if(x>=0&&y>=0&&x<N&&y<N){
+   let w=1,d=1;if(mode==='build'&&selected.kind==='building'){w=buildings[selected.key][6];d=buildings[selected.key][7]}
+   let ok=mode==='build'?(selected.kind==='land'?!land(x,y):free(x,y,w,d)):true;
+   poly([P(x,y,3),P(x+w,y,3),P(x+w,y+d,3),P(x,y+d,3)],ok?'#fff3a044':'#bd524044',ok?'#fff0a5':'#e17c68',2*scale)
+  }
+ }
+}
+function pos(e){let r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*CW/r.width,(e.clientY-r.top)*CH/r.height]}
+let touchTile=null,pointers=new Map(),pinching=false;
+function cancelTouchPlace(){touchTile=null;$('touchPlace').hidden=true}
+function confirmTouchPlace(){if(!touchTile)return;let [x,y]=touchTile;cancelTouchPlace();clickTile(x,y)}
+function toggleMobileTools(){$('tools').parentElement.classList.toggle('toolsOpen');toggleDrawer('');cancelTouchPlace()}
+function mapTap(q,rough){
+ let obj=objectHit(q),[x,y]=gridAt(q);
+ if(s.paused){note('Hervat het spel om te bouwen of te oogsten.');return}
+ if(isWater(x,y)&&!land(x,y)){if(canFish())openFishing();else note('Koop grond naast het water om te vissen.');return}
+ if(obj&&obj.type==='quarry'&&level()>=30&&(mode==='build'||mode==='inspect')){openMine();return}
+ if(obj&&(mode==='inspect'||mode==='move'||mode==='harvest')){x=obj.x;y=obj.y}
+ if(obj&&mode==='build'){inspect(obj.id);return}
+ if(rough&&mode==='build'&&x>=0&&y>=0&&x<N&&y<N){
+  touchTile=[x,y];$('touchLabel').textContent='Vak '+(x+1)+' · '+(y+1);$('touchPlace').hidden=false;return
+ }
+ clickTile(x,y)
+}
+function midpoint(a,b){return [(a[0]+b[0])/2,(a[1]+b[1])/2]}
+function distance(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])}
+canvas.addEventListener('pointerdown',e=>{
+ let q=pos(e);pointers.set(e.pointerId,q);canvas.setPointerCapture(e.pointerId);
+ if(pointers.size===1){drag={id:e.pointerId,q,px:panX,py:panY,moved:false};pinching=false}
+ else{pinching=true;drag=null;cancelTouchPlace()}
+});
+canvas.addEventListener('pointermove',e=>{
+ let q=pos(e);
+ if(pointers.has(e.pointerId)){
+  if(pinching&&pointers.size>=2){
+   let old=[...pointers.values()],a=old[0],b=old[1],before=midpoint(a,b),d0=distance(a,b);
+   pointers.set(e.pointerId,q);let next=[...pointers.values()],after=midpoint(next[0],next[1]),d1=distance(next[0],next[1]);
+   if(d0>2&&d1>2){let prev=scale;scale=Math.max(.35,Math.min(3.5,scale*d1/d0));let r=scale/prev;panX=after[0]-CW/2-(before[0]-CW/2-panX)*r;panY=after[1]-CH/2-(before[1]-CH/2-panY)*r}
+   return
+  }
+  pointers.set(e.pointerId,q);
+  if(drag&&drag.id===e.pointerId){let dx=q[0]-drag.q[0],dy=q[1]-drag.q[1];if(Math.hypot(dx,dy)>6)drag.moved=true;if(drag.moved){panX=drag.px+dx;panY=drag.py+dy;hover=null;cancelTouchPlace();return}}
+ }
+ if(e.pointerType!=='touch')hover=gridAt(q)
+});
+canvas.addEventListener('pointerup',e=>{
+ let wasPinch=pinching,wasDrag=drag;pointers.delete(e.pointerId);
+ if(!pointers.size){pinching=false;drag=null}
+ if(wasPinch||!wasDrag||wasDrag.id!==e.pointerId||wasDrag.moved)return;
+ mapTap(pos(e),e.pointerType==='touch'||e.pointerType==='pen')
+});
+canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);if(!pointers.size){pinching=false;drag=null}hover=null});
+canvas.addEventListener('pointerleave',()=>{if(!pointers.size)hover=null});
+canvas.addEventListener('wheel',e=>{
+ e.preventDefault();let unit=e.deltaMode===1?16:e.deltaMode===2?CH:1,dx=e.deltaX*unit,dy=e.deltaY*unit;
+ if(e.ctrlKey||e.metaKey){let q=pos(e),old=scale;zoom(dy<0?1:-1);let ratio=scale/old;panX=q[0]-CW/2-(q[0]-CW/2-panX)*ratio;panY=q[1]-CH/2-(q[1]-CH/2-panY)*ratio}
+ else if(e.shiftKey){panX-=dy+dx}else{panX-=dx;panY-=dy}
+},{passive:false});
+canvas.addEventListener('keydown',e=>{let dirs={ArrowLeft:[70,0],ArrowRight:[-70,0],ArrowUp:[0,70],ArrowDown:[0,-70]};if(dirs[e.key]){e.preventDefault();panX+=dirs[e.key][0];panY+=dirs[e.key][1]}else if(e.key==='Home'){e.preventDefault();resetView()}});
+function syncDockHeight(){let d=document.querySelector('.dock');if(d)document.documentElement.style.setProperty('--dock-height',d.getBoundingClientRect().height+'px')}
+if(typeof ResizeObserver!=='undefined'){let observer=new ResizeObserver(syncDockHeight);observer.observe(document.querySelector('.dock'))}
+if(document.querySelector)syncDockHeight();
+resizeWorld();resetView();window.addEventListener('resize',()=>{resizeWorld();resetView();if(sceneMode)sceneSize()});
+normalizeSeeds(s);tick();fillOrders();save();refresh();note('Klik op een gebouw voor recepten of kies een zaad om te planten.');
+let lastDraw=0,lastLevel=level(),lastSecond=-1;
+function animate(t){if(t-lastDraw>50){if(sceneMode)drawScene(t);else render(t);lastDraw=t}requestAnimationFrame(animate)}
+setInterval(()=>{
+ let oldUsed=used(),oldXp=s.xp;
+ let oldReady=s.objects.reduce((a,o)=>a+Object.values(o.ready||{}).reduce((b,n)=>b+n,0),0);
+ tick();$('clock').textContent=(s.paused?'⏸ ':'')+clock(s.elapsed);
+ let l=level(),newReady=s.objects.reduce((a,o)=>a+Object.values(o.ready||{}).reduce((b,n)=>b+n,0),0);
+ if(l!==lastLevel||newReady!==oldReady||used()!==oldUsed||s.xp!==oldXp){refresh();lastLevel=l;if(dialogType==='machine'&&$('dialog').open)openDialog('machine',activeDialogId)}
+ // Vernieuw alleen de tijd in een open venster als er geen interactie wordt onderbroken.
+ if(dialogType==='field'&&$('dialog').open){let o=s.objects.find(a=>a.id===activeDialogId);if(o&&$('fieldTimer')){$('fieldTimer').textContent=o.end>s.elapsed?'Rijp over '+clock(o.end-s.elapsed):'Klaar om te oogsten';$('fieldHarvest').disabled=s.paused||o.end>s.elapsed}}
+ if(dialogType==='machine'&&$('dialog').open){let o=s.objects.find(a=>a.id===activeDialogId);if(o&&o.queue?.length){let el=$('dialogBody').querySelector('.line');if(el)el.textContent=names[o.queue[0].out][1]+' '+names[o.queue[0].out][0]+' · '+clock(o.queue[0].end-s.elapsed)}}
+ if(drawerName==='animals'||drawerName==='mines')renderExtras();if(sceneMode)sceneStatus();
+ save()
+},1000);
+window.addEventListener('pagehide',()=>{tick();save()});
+requestAnimationFrame(animate);
+</script></body></html>
