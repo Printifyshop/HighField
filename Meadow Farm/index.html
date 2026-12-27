@@ -101,6 +101,9 @@ button,select{touch-action:manipulation}button:focus-visible,select:focus-visibl
 }
 
 /* Leesbare bediening en vissenboek */
+#scene select{background:#fffaf0;color:#253c35;border:1px solid #879d88;border-radius:10px;padding:9px;max-width:100%;font:inherit}
+#sceneActions .row{flex-wrap:wrap}
+
 button{color:#263b30;background:#fffdf5;border-color:#aab69d}
 button:hover{color:#20362a;background:#e0e9d1}
 button.primary,button.selected{color:#fff;background:#315a42;border-color:#315a42}
@@ -201,6 +204,68 @@ const fishSpecies=[
  ['crystalFish','Kristalvis',465,4,3,true,'legendarisch','#67bfc5'],
  ['royal','Koningskoi',520,4,3,true,'legendarisch','#d99f55']
 ];
+// Visproductie op de boerderij.
+Object.assign(buildings,{
+ baitWorks:['Aasfabriek','🪱',2,170,12,8,2,2],
+ herbWorks:['Viskruidenkas','🌿',3,210,14,9,2,2],
+ rodWorks:['Hengelfabriek','🎣',5,310,18,14,2,2]
+});
+Object.assign(goods,{
+ fiber:['Plantenvezel','🌾',18],salt:['Zout','🧂',22],resin:['Hars','🟤',35],
+ herbMix:['Geconcentreerd viskruid','🌱',78],fineBait:['Kruidenaas','🪱',72],
+ deepBait:['Diepteaas','🦐',145],rod2:['Stevige hengel','🎣',180],
+ rod3:['Dieptehengel','🎣',550],rod4:['Kroonhengel','🎣',1400]
+});
+recipes.baitWorks=[
+ ['bait',{fiber:1,carrot:1},25],['lure',{bait:2,resin:1},55],
+ ['fineBait',{bait:2,fishHerb:1},65],['glowbait',{lure:1,crystal:1},100],
+ ['deepBait',{fineBait:1,salt:2,crystal:1},125]
+];
+recipes.herbWorks=[
+ ['fishHerb',{carrot:2,fiber:1},35],['herbMix',{fishHerb:3,resin:1},80]
+];
+recipes.rodWorks=[
+ ['rod2',{wood:8,resin:2,iron:2},90],
+ ['rod3',{rod2:1,iron:5,crystal:2},180],
+ ['rod4',{rod3:1,crystal:6,wood:12},300]
+];
+fishSpecies.push(
+ ['reefFish','Rifbaars',84,1,0,false,'ongewoon','#ef8753'],
+ ['bluefin','Blauwvintonijn',145,2,1,false,'zeldzaam','#508bc1'],
+ ['clown','Anemoonvis',95,1,1,false,'ongewoon','#ef7944'],
+ ['grouper','Tandbaars',155,2,1,false,'zeldzaam','#84755b'],
+ ['manta','Maanrog',330,4,3,true,'episch','#7185a6'],
+ ['lantern','Lantaarnvis',240,3,2,true,'episch','#80cbbb'],
+ ['rockfish','Rotsbaars',88,1,0,false,'ongewoon','#a56d54'],
+ ['silverRock','Zilverforel',115,2,1,false,'zeldzaam','#a3bac7'],
+ ['jungleFin','Junglevin',110,1,0,false,'ongewoon','#49b58c'],
+ ['tigerFish','Tijgervis',195,3,2,true,'zeldzaam','#d79d49'],
+ ['reefCrown','Rifkroonvis',420,4,3,true,'legendarisch','#e6a3d8'],
+ ['abyss','Abyssvis',490,4,3,true,'legendarisch','#7e72cb']
+);
+const fishingPlaces=[
+ ['Boerderijvijver','vijver',['fish','perch','roach','gudgeon','trout']],
+ ['Rietkant','vijver',['roach','rudd','tench','bream','carp']],
+ ['Molenbeek','vijver',['gudgeon','trout','ide','grayling','char']],
+ ['Waterleliebaai','vijver',['fish','rudd','koi','goldfish','royal']],
+ ['Diepe dorpsplas','vijver',['perch','pike','zander','catfish','sturgeon']],
+ ['Zandstrand','zee',['reefFish','clown','grouper','bluefin']],
+ ['Koraalrif','zee',['clown','reefFish','grouper','reefCrown']],
+ ['Open oceaan','zee',['bluefin','reefFish','manta','abyss']],
+ ['Maanbaai','zee',['clown','lantern','manta','moonfin']],
+ ['Rotsklif','rots',['rockfish','silverRock','char','sturgeon']],
+ ['Kloofrivier','rots',['trout','rockfish','grayling','silverRock']],
+ ['Kristalgrot','rots',['loach','silver','crystalFish','lantern']],
+ ['Waterval','rots',['trout','char','salmon','ruby']],
+ ['Junglebeek','jungle',['jungleFin','loach','tench','tigerFish']],
+ ['Mangrovemoeras','jungle',['catfish','eel','jungleFin','amber']],
+ ['Verborgen lagune','jungle',['jungleFin','clown','jade','sunscale']],
+ ['Oude tempelvijver','jungle',['tench','koi','jade','royal']],
+ ['Nevelmeer','meer',['fish','carp','pike','star']],
+ ['Gouden meer','meer',['goldfish','sunscale','carp','royal']],
+ ['Sterrenmeer','meer',['silver','sturgeon','star','crystalFish','abyss']]
+];
+const placeKinds={vijver:'Vijvers',zee:'Zee en oceaan',rots:'Rotsgebieden',jungle:'Jungle',meer:'Meren'};
 const fishByKey=Object.fromEntries(fishSpecies.map(f=>[f[0],f]));
 const fishDishTiers={};
 for(let [k,n,price,rod] of fishSpecies.slice(6)){
@@ -239,7 +304,8 @@ function normalizeSeeds(v){
  if(!v.seeds||typeof v.seeds!=='object')v.seeds={wheat:8,carrot:5};
  if(!v.mine)v.mine={depth:1,energy:12,energyAt:v.elapsed,dug:[]};
  if(!v.fishing)v.fishing={casts:0,end:0};
- let f=v.fishing;f.rod=Math.max(1,Math.min(4,Math.floor(Number(f.rod)||1)));f.boost=Math.max(0,Math.floor(Number(f.boost)||0));if(!['none','bait','lure','glowbait'].includes(f.bait))f.bait='none';
+ let f=v.fishing;f.rod=Math.max(1,Math.min(4,Math.floor(Number(f.rod)||1)));f.boost=Math.max(0,Math.floor(Number(f.boost)||0));if(!['none','bait','lure','glowbait','fineBait','deepBait'].includes(f.bait))f.bait='none';
+ f.place=Number.isInteger(f.place)&&f.place>=0&&f.place<fishingPlaces.length?f.place:0;f.reel=Math.max(0,Math.floor(Number(f.reel)||0));
  if(!f.caught||typeof f.caught!=='object'){f.caught={};for(let [k] of fishSpecies)if((v.inv[k]||0)>0)f.caught[k]=v.inv[k]}
  if(!Number.isInteger(f.catchCount)||f.catchCount<1)f.catchCount=1;
  if(!Array.isArray(v.unlocked))v.unlocked=['wheat','carrot'];
@@ -292,7 +358,7 @@ function requirement(cost={},opts={}){
  helpDialog(h);return false
 }
 function helpDialog(h){dialogType='help';$('dialogBody').innerHTML=h;if(!$('dialog').open)$('dialog').showModal()}
-function marketCanBuy(k){return ['wood','stone','feed'].includes(k)||s.unlocked.includes(k)||(level()>=30&&['iron','copper','crystal'].includes(k))}
+function marketCanBuy(k){return ['wood','stone','feed','fiber','salt','resin','fishHerb'].includes(k)||s.unlocked.includes(k)||(level()>=30&&['iron','copper','crystal'].includes(k))}
 function openDrawer(n){if(drawerName!==n)toggleDrawer(n)}
 function showSources(k){
  let h='<h2>'+names[k][1]+' '+names[k][0]+'</h2><p class="sub">Zo kun je dit verzamelen of maken.</p>',found=false;
@@ -300,7 +366,7 @@ function showSources(k){
  for(let [type,rs] of Object.entries(recipes)){let r=rs.find(a=>a[0]===k);if(!r)continue;found=true;let machines=s.objects.filter(o=>o.type===type);
   h+='<div class="product"><span><b>'+buildings[type][1]+' '+buildings[type][0]+'</b><small>'+(Object.keys(r[1]).length?priceText(r[1]):'Geen invoer')+' · '+clock(r[2])+'</small></span>'+(machines.length?'<button onclick="openDialog(\'machine\','+machines[0].id+')">Open werkplaats</button>':'<button onclick="closeDialog();openShop(\'Gebouwen\')">Gebouwen · level '+buildings[type][2]+'</button>')+'</div>'
  }
- if(['fish','trout','carp','salmon','eel','goldfish'].includes(k)){found=true;h+='<div class="product"><span>Vang deze vis bij het water. Bekijk de voorwaarden in de viswinkel.</span><button onclick="closeDialog();openFishing()">Vissen</button></div>'}
+ if(fishByKey[k]){found=true;h+='<div class="product"><span>Vang deze vis bij het water. Bekijk de voorwaarden in de viswinkel.</span><button onclick="closeDialog();openFishing()">Vissen</button></div>'}
  if(['iron','copper','crystal'].includes(k)){found=true;h+='<div class="product"><span>Delven in de diepe mijn vanaf level 30.</span><button onclick="closeDialog();openMine()">Mijn</button></div>'}
  if(marketCanBuy(k))h+='<button onclick="tradePage(\'buy\',\''+k+'\')">Koop op de markt</button>';
  if(!found&&!marketCanBuy(k))h+='<p>Ontgrendel een geschikt gebouw of recept door te levelen.</p>';
@@ -392,13 +458,14 @@ function openDialog(type,id){
   if(type==='market')h+='<div class="row" style="margin:10px 0"><button class="primary" onclick="closeDialog();setTab(\'Zaden\');note(\'Kies een gewas om zaden te kopen of te ontgrendelen.\')">Zadenwinkel</button></div>';
   let entries=Object.entries(s.inv).filter(([k,n])=>n>0);
   h+=entries.length?entries.map(([k,n])=>'<div class="product"><span><b>'+names[k][1]+' '+names[k][0]+'</b><small>'+n+' stuks · '+names[k][2]+' 🪙 per stuk</small></span>'+(type==='market'?'<div class="row"><button onclick="sell(\''+k+'\',1)">1</button><button onclick="sell(\''+k+'\','+n+')">Alles</button></div>':'')+'</div>').join(''):'<p class="empty">Nog geen voorraad.</p>';
-  if(type==='market')h+='<h3 style="margin-top:14px">Grondstoffen kopen</h3>'+['wood','stone','feed'].map(k=>'<div class="product"><span>'+names[k][1]+' '+names[k][0]+'<small>'+names[k][2]*2*5+' 🪙 voor 5</small></span><button '+''+' onclick="buyMaterial(\''+k+'\',5)">Koop 5</button></div>').join('');
+  if(type==='market')h+='<h3 style="margin-top:14px">Grondstoffen kopen</h3>'+['wood','stone','feed','fiber','salt','resin','fishHerb'].map(k=>'<div class="product"><span>'+names[k][1]+' '+names[k][0]+'<small>'+names[k][2]*2*5+' 🪙 voor 5</small></span><button '+''+' onclick="buyMaterial(\''+k+'\',5)">Koop 5</button></div>').join('');
   if(type==='market')h+='<h3 style="margin-top:14px">Gewassen inkopen</h3>'+s.unlocked.map(k=>'<div class="product"><span>'+names[k][1]+' '+names[k][0]+'<small>'+names[k][2]*10+' 🪙 voor 5</small></span><button '+''+' onclick="buyMaterial(\''+k+'\',5)">Koop 5</button></div>').join('');
   if(type==='storage')h+='<button onclick="openDialog(\'market\')">Naar markt</button>'
  }else if(type==='machine'){
   let o=s.objects.find(a=>a.id===id);if(!o)return;
   h='<h2>'+buildings[o.type][1]+' '+buildings[o.type][0]+'</h2>';
   activeDialogId=id;
+   if(!animalTypes.includes(o.type))h+='<div class="row"><button onclick="confirmRemove('+id+')">Verkopen / verwijderen</button></div>';
    if(o.type==='fishKitchen')h+='<p class="sub">Bereid visgerechten en bijzonder aas. Verkoop ze of ruil gerechten bij de viswinkel.</p>';
    if(o.type==='quarry')h+='<div class="product"><span>Diepe mijn<small>Toegang vanaf level 30</small></span><button '+''+' onclick="openMine()">Betreden</button></div>';
    let rs=recipes[o.type];if(!rs)h+='<p class="sub">Decoratie voor je boerderij.</p>';
@@ -420,6 +487,16 @@ function recipeRows(o,rs,id){
  let rows=rs.map(([out,cost,t],i)=>'<div class="product"><span><b>'+names[out][1]+' '+names[out][0]+'</b><small>'+(Object.keys(cost).length?priceText(cost):'Geen invoer')+' · '+clock(t)+(tier(o)<recipeTier(out)?' · Upgrade '+recipeTier(out):'')+'</small></span><button onclick="enqueue('+id+','+i+')">Start</button></div>');
  if(o.type==='fishKitchen'&&rows.length>7)return rows.slice(0,7).join('')+'<details><summary>Meer visgerechten ('+(rows.length-7)+')</summary>'+rows.slice(7).join('')+'</details>';
  return rows.join('')
+}
+function confirmRemove(id){
+ let o=s.objects.find(a=>a.id===id);if(!o||o.type==='field'||animalTypes.includes(o.type))return;
+ if(o.queue?.length||Object.values(o.ready||{}).some(Boolean))return helpDialog('<h2>Gebouw in gebruik</h2><p>Haal eerst producten op en wacht tot de productie klaar is.</p><button onclick="openDialog(\'machine\','+id+')">Terug naar gebouw</button>');
+ let b=buildings[o.type],refund=Math.floor(b[3]*.5);
+ helpDialog('<h2>'+b[0]+' verkopen?</h2><p>Het gebouw verdwijnt en je ontvangt '+refund+' munten. Uitbreidingen worden niet terugbetaald.</p><div class="row"><button class="danger" onclick="removeBuilding('+id+')">Verkoop gebouw</button><button onclick="openDialog(\'machine\','+id+')">Annuleren</button></div>')
+}
+function removeBuilding(id){
+ let o=s.objects.find(a=>a.id===id);if(!o||s.paused||o.type==='field'||animalTypes.includes(o.type)||o.queue?.length||Object.values(o.ready||{}).some(Boolean))return;
+ s.coins+=Math.floor(buildings[o.type][3]*.5);s.objects=s.objects.filter(a=>a.id!==id);closeDialog();record('Gebouw verkocht.')
 }
 function harvestById(id){if(s.paused)return;let o=s.objects.find(a=>a.id===id);if(o)harvest(o);closeDialog()}
 function closeDialog(){if($('dialog').open)$('dialog').close();dialogType='';if(sceneMode==='fish')updateBaitChoices()}
@@ -502,7 +579,7 @@ function tradePage(tab,focus=null){
  }
  if(tab==='buy'){
   h+='<div class="row"><button onclick="closeDialog();openShop(\'Zaden\')">Zadenwinkel</button></div>';
-  let all=['wood','stone','feed',...s.unlocked,...(level()>=30?['iron','copper','crystal']:[])];
+  let all=['wood','stone','feed','fiber','salt','resin','fishHerb',...s.unlocked,...(level()>=30?['iron','copper','crystal']:[])];
   let keys=focus&&all.includes(focus)?[focus]:all;
   if(focus)h+='<button onclick="tradePage(\'buy\')">Alle grondstoffen</button>';
   h+=keys.map(k=>'<div class="product"><span><b>'+names[k][1]+' '+names[k][0]+'</b><small>'+names[k][2]*2+' 🪙 per stuk</small></span><div class="row"><button onclick="buyMaterial(\''+k+'\',1)">1</button><button onclick="buyMaterial(\''+k+'\',5)">Koop 5</button></div></div>').join('');
@@ -525,17 +602,22 @@ function regenMine(){
  if(ticks>0){m.energy=Math.min(12,m.energy+ticks);m.energyAt+=ticks*20;if(m.energy>=12)m.energyAt=s.elapsed}
 }
 const rodCosts=[null,{coins:180,food:'grilledFish',n:2},{coins:550,food:'troutDish',n:2},{coins:1400,food:'salmonDish',n:2}];
-const baitLevels={none:0,bait:1,lure:2,glowbait:3};
+const baitLevels={none:0,bait:1,lure:2,fineBait:2,glowbait:3,deepBait:3};
 let catchShow=null;
 function fishShop(){
  dialogType='fishshop';let f=s.fishing;
  let h='<h2>🎣 Viswinkel</h2><p class="sub">Hengel niveau '+f.rod+' · ruil bereide vis voor een betere hengel.</p>';
- if(f.rod<4){let c=rodCosts[f.rod];h+='<div class="product"><span>Hengel niveau '+(f.rod+1)+'<small>'+c.coins+' 🪙 · '+c.n+' '+names[c.food][1]+' '+names[c.food][0]+'</small></span><button class="primary" '+''+' onclick="upgradeRod()">Upgrade</button></div>'}
+ if(f.rod<4){let k=['','rod2','rod3','rod4'][f.rod];h+='<div class="product"><span>'+names[k][0]+'<small>Maak bij de hengelfabriek of verbeter direct hieronder.</small></span><button onclick="installRod()">Installeer</button></div>';let c=rodCosts[f.rod];h+='<div class="product"><span>Hengel niveau '+(f.rod+1)+'<small>'+c.coins+' 🪙 · '+c.n+' '+names[c.food][1]+' '+names[c.food][0]+'</small></span><button class="primary" '+''+' onclick="upgradeRod()">Upgrade</button></div>'}
  else h+='<p>Je hengel is maximaal.</p>';
  h+='<h3>Aas kopen</h3><p class="sub">Goud aas vangt 2 vissen per worp. Lichtaas vangt er 3.</p>'+['bait','lure','glowbait'].map((k,i)=>{let price=[20,65,140][i],food=[null,'grilledFish','troutDish'][i];return '<div class="product"><span>'+names[k][1]+' '+names[k][0]+' · '+qty(k)+' op voorraad<small>'+price+' 🪙 voor 3'+(food?' + 1 '+names[food][0]:'')+'</small></span><button '+''+' onclick="buyBait(\''+k+'\')">Koop 3</button></div>'}).join('');
- h+='<div class="product"><span>Vissenboek<small>Bekijk alle 30 soorten en hun voorwaarden.</small></span><button onclick="fishBook()">Open boek</button></div>';
- h+='<p class="sub">Maak visgerechten in de Viskruidenkeuken. Viskruid en basis aas maak je in de molen. Kies je aas in het visscherm.</p>';
+ h+='<div class="product"><span>Vissenboek<small>Bekijk alle '+fishSpecies.length+' soorten en hun voorwaarden.</small></span><button onclick="fishBook()">Open boek</button></div>';
+ h+='<p class="sub">Maak aas in de Aasfabriek, kruiden in de Viskruidenkas en hengels in de Hengelfabriek. Koop vezels, zout en hars op de markt.</p>';
+ h+='<p class="sub">Geconcentreerd kruid geeft 6 verbeterde worpen. Maak visgerechten in de Viskruidenkeuken. Viskruid en basis aas maak je in de molen. Kies je aas in het visscherm.</p>';
  $('dialogBody').innerHTML=h;if(!$('dialog').open)$('dialog').showModal()
+}
+function installRod(){
+ let f=s.fishing,k=['','rod2','rod3','rod4'][f.rod];if(!k||!requirement({[k]:1},{label:'Hengel installeren'}))return;
+ add(k,-1);f.rod++;s.xp+=25;record('Hengel geïnstalleerd.');fishShop()
 }
 function upgradeRod(){
  let f=s.fishing,c=rodCosts[f.rod];if(!c)return;if(!requirement({coins:c.coins,[c.food]:c.n},{label:'Hengel verbeteren'}))return;
@@ -549,13 +631,15 @@ function buyBait(k){
 }
 function setBait(k){if(k in baitLevels&&(k==='none'||qty(k)>0)){s.fishing.bait=k;save();sceneStatus()}}
 function throwHerb(){
- let f=s.fishing;if(s.paused||f.boost>0||f.end)return;if(!requirement({fishHerb:1},{label:'Viskruid gebruiken'}))return;
- add('fishHerb',-1);f.boost=3;record('Viskruid in het water gegooid. Drie verbeterde worpen.');sceneStatus()
+ let f=s.fishing;if(s.paused||f.boost>0||f.end)return;if(!requirement({[qty('herbMix')>0?'herbMix':'fishHerb']:1},{label:'Viskruid gebruiken'}))return;
+ let concentrated=qty('herbMix')>0;add(concentrated?'herbMix':'fishHerb',-1);f.boost=concentrated?6:3;record('Viskruid in het water gegooid. '+f.boost+' verbeterde worpen.');sceneStatus()
 }
 function chooseCatch(f,bait,boost){
  let b=baitLevels[bait]||0,weights={gewoon:8,ongewoon:5,zeldzaam:2.4,episch:1.15,legendarisch:.5};
- let pool=fishSpecies.filter(([, , ,rod,minBait,herb])=>f.rod>=rod&&(b>=minBait||(boost&&minBait===1))&&(!herb||boost));
- let w=pool.map(a=>weights[a[6]]*(boost&&a[6]!=='gewoon'?1.7:1)),total=w.reduce((a,b)=>a+b,0);
+ let keys=fishingPlaces[f.place||0][2];
+ let pool=fishSpecies.filter(([k, , ,rod,minBait,herb])=>keys.includes(k)&&f.rod>=rod&&(b>=minBait||(boost&&minBait===1))&&(!herb||boost));
+ if(!pool.length)return null;
+ let w=pool.map(a=>weights[a[6]]*(boost&&a[6]!=='gewoon'?1.7:1)*((bait==='fineBait'||bait==='deepBait')&&a[6]!=='gewoon'?1.4:1)),total=w.reduce((a,b)=>a+b,0);
  let roll=noise(f.casts,f.rod*10+b,88)*total;
  for(let i=0;i<pool.length;i++){roll-=w[i];if(roll<0)return pool[i][0]}return 'fish'
 }
@@ -570,14 +654,21 @@ function fishBook(filter='all'){
  h+='<div class="tabs">'+[['all','Alle'],['caught','Gevangen'],['missing','Nog te vangen']].map(([k,n])=>'<button class="'+(k===filter?'selected':'')+'" onclick="fishBook(\''+k+'\')">'+n+'</button>').join('')+'<button onclick="fishShop()">Viswinkel</button></div>';
  h+='<div class="fishGrid">'+list.map(([k,n,price,rod,bait,herb,rarity])=>{
   let baitName=['Geen aas nodig','Basis aas of viskruid','Goud aas','Lichtaas'][bait];
-  return '<article class="fishCard">'+fishIllustration(k)+'<b>'+n+'</b><small>'+rarity+' · '+price+' 🪙</small><span class="fishState">'+(caught[k]?'✓ '+caught[k]+' gevangen':'Nog niet gevangen')+'</span><small>Hengel '+rod+' · '+baitName+(herb?' + viskruid':'')+'</small></article>'
+  return '<article class="fishCard">'+fishIllustration(k)+'<b>'+n+'</b><small>'+rarity+' · '+price+' 🪙</small><span class="fishState">'+(caught[k]?'✓ '+caught[k]+' gevangen':'Nog niet gevangen')+'</span><small>Hengel '+rod+' · '+baitName+(herb?' + viskruid':'')+'</small><small>'+fishingPlaces.filter(p=>p[2].includes(k)).map(p=>p[0]).join(' · ')+'</small></article>'
  }).join('')+'</div></div>';
  $('dialogBody').innerHTML=h;if(!$('dialog').open)$('dialog').showModal();$('dialog').scrollTop=0
 }
 
+function selectFishingPlace(value){
+ let f=s.fishing,i=Number(value);if(!Number.isInteger(i)||!fishingPlaces[i]||f.end)return;
+ f.place=i;save();sceneControls();note('Visplek: '+fishingPlaces[i][0])
+}
+function placeOptions(f){
+ return Object.entries(placeKinds).map(([kind,label])=>'<optgroup label="'+label+'">'+fishingPlaces.map(([n,k],i)=>k===kind?'<option value="'+i+'" '+(f.place===i?'selected':'')+'>'+n+'</option>':'').join('')+'</optgroup>').join('')
+}
 function sceneControls(){
  if(sceneMode==='fish'){
-  $('sceneTitle').textContent='🎣 Viswater';$('sceneActions').innerHTML='<div class="row"><span id="sceneStatus"></span><button class="primary" id="sceneAction" onclick="fishAction()"></button><button id="herbAction" onclick="throwHerb()">🌿 Viskruid gooien</button><select id="baitChoice" aria-label="Kies aas" onchange="setBait(this.value)"></select><button onclick="fishShop()">🎣 Viswinkel</button><button onclick="fishBook()">📖 Vissenboek</button></div>';updateBaitChoices()
+  $('sceneTitle').textContent='🎣 Viswater';$('sceneActions').innerHTML='<div class="row"><span id="sceneStatus"></span><button class="primary" id="sceneAction" onclick="fishAction()"></button><button id="herbAction" onclick="throwHerb()">🌿 Viskruid gooien</button><select id="placeChoice" aria-label="Kies visplek" onchange="selectFishingPlace(this.value)">'+placeOptions(s.fishing)+'</select><select id="baitChoice" aria-label="Kies aas" onchange="setBait(this.value)"></select><button onclick="fishShop()">🎣 Viswinkel</button><button onclick="fishBook()">📖 Vissenboek</button></div>';updateBaitChoices()
  }else if(sceneMode==='mine'){
   $('sceneTitle').textContent='⛏ Diepe mijn';$('sceneActions').innerHTML='<div class="row"><span id="sceneStatus"></span><button class="primary" id="depthAction" onclick="nextDepth()">Dieper</button></div>'
  }
@@ -586,17 +677,17 @@ function sceneControls(){
 function updateBaitChoices(){
  let el=$('baitChoice');if(!el)return;let f=s.fishing;
  if(f.bait!=='none'&&!qty(f.bait))f.bait='none';
- el.innerHTML=[['none','Zonder aas'],['bait','Basis aas'],['lure','Goud aas · 2 vissen'],['glowbait','Lichtaas · 3 vissen']].map(([k,n])=>'<option value="'+k+'" '+(f.bait===k?'selected':'')+' '+(k!=='none'&&!qty(k)?'disabled':'')+'>'+n+(k==='none'?'':' · '+qty(k))+'</option>').join('');
+ el.innerHTML=[['none','Zonder aas'],['bait','Basis aas'],['lure','Goud aas · 2 vissen'],['fineBait','Kruidenaas · 2 vissen'],['glowbait','Lichtaas · 3 vissen'],['deepBait','Diepteaas · 4 vissen']].map(([k,n])=>'<option value="'+k+'" '+(f.bait===k?'selected':'')+' '+(k!=='none'&&!qty(k)?'disabled':'')+'>'+n+(k==='none'?'':' · '+qty(k))+'</option>').join('');
 }
 function sceneStatus(){
  if(!sceneMode)return;
  if(sceneMode==='fish'){
   let f=s.fishing,remaining=Math.max(0,f.end-s.elapsed);
-  $('sceneInfo').textContent='Hengel '+f.rod+' · Viskruid '+f.boost+' worpen · '+qty('fishHerb')+' kruid op voorraad';
+  $('sceneInfo').textContent=fishingPlaces[f.place||0][0]+' · Hengel '+f.rod+' · Viskruid '+f.boost+' worpen · '+qty('fishHerb')+' kruid op voorraad';
   $('herbAction').disabled=f.boost>0||!!f.end;
-  $('baitChoice').disabled=!!f.end;
+  $('baitChoice').disabled=!!f.end;if($('placeChoice'))$('placeChoice').disabled=!!f.end;
   $('sceneStatus').textContent=remaining>0?'Wachten · '+clock(remaining):f.end?'Er is beet!':'Klaar om te vissen';
-  $('sceneAction').textContent=f.end?(remaining>0?'Wachten':'Haal op'):'Werp uit';
+  $('sceneAction').textContent=f.end?(remaining>0?'Wachten':f.reel>=reelTarget()?'Vangst ophalen':'Trek aan lijn · '+f.reel+'/'+reelTarget()):'Werp uit';
   $('sceneAction').disabled=s.paused||remaining>0
  }else{
   regenMine();let m=s.mine;
@@ -605,17 +696,20 @@ function sceneStatus(){
   $('depthAction').disabled=s.paused||m.dug.length<10
  }
 }
+function reelTarget(){return 8+Math.max(0,(fishByKey[s.fishing.catch]?.[3]||1)-1)*2}
 function fishAction(){
  if(s.paused||!canFish())return;let f=s.fishing;
  if(!f.end){
   let bait=f.bait;if(bait!=='none'&&!qty(bait)){bait='none';f.bait='none'}
+  if(!chooseCatch(f,bait,f.boost>0))return note('Deze plek vraagt een betere hengel of aas. Kies een andere plek.');
   if(bait!=='none')add(bait,-1);let boosted=f.boost>0;if(boosted)f.boost--;
-  f.catch=chooseCatch(f,bait,boosted);f.catchCount=({lure:2,glowbait:3})[bait]||1;f.end=s.elapsed+8+(f.casts*7%11);
+  f.catch=chooseCatch(f,bait,boosted);f.reel=0;f.catchCount=({lure:2,fineBait:2,glowbait:3,deepBait:4})[bait]||1;f.end=s.elapsed+8+(f.casts*7%11);
   updateBaitChoices();record('Vislijn uitgegooid.')
  }
  else if(f.end<=s.elapsed){
+  if(f.reel<reelTarget()){f.reel++;save();note('Trek aan de lijn! '+f.reel+'/'+reelTarget());sceneStatus();return}
   if(!requirement({},{space:f.catchCount||1,label:'Vangst ophalen'}))return;
-  let k=f.catch||'fish',n=f.catchCount||1;add(k,n);f.caught[k]=(f.caught[k]||0)+n;s.xp+=12*n;f.casts++;f.end=0;f.catch=null;f.catchCount=1;
+  let k=f.catch||'fish',n=f.catchCount||1;add(k,n);f.caught[k]=(f.caught[k]||0)+n;s.xp+=12*n;f.casts++;f.end=0;f.catch=null;f.catchCount=1;f.reel=0;
   catchShow={key:k,until:Date.now()+5000};
   $('catchBanner').textContent='Gevangen · '+n+' × '+names[k][0]+' · '+names[k][2]+' 🪙';$('catchBanner').hidden=false;
   updateBaitChoices();record(n+' × '+names[k][0]+' gevangen.');
@@ -666,11 +760,39 @@ function drawFish(c,key,x,y,len,dir,t,alpha=1){
 function drawScene(t){
  if(!sceneMode||!sceneCtx)return;let c=sceneCtx,w=CW,h=CH;
  if(sceneMode==='fish'){
-  let sky=c.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#83bdcb');sky.addColorStop(.47,'#e3dfb5');sky.addColorStop(.48,'#62a7a5');sky.addColorStop(1,'#356f78');c.fillStyle=sky;c.fillRect(0,0,w,h);
+  let place=fishingPlaces[s.fishing.place||0],kind=place[1];
+  let palette={vijver:['#83bdcb','#e3dfb5','#62a7a5','#356f78'],zee:['#72bbdf','#e8d7a6','#39a6c1','#184f87'],rots:['#8eabbc','#c7c9b8','#5a959e','#344f68'],jungle:['#75ae9c','#c8d594','#599e81','#286b62'],meer:['#9ca8d0','#e0c3ba','#718eb7','#34466d']}[kind];
+  let sky=c.createLinearGradient(0,0,0,h);sky.addColorStop(0,palette[0]);sky.addColorStop(.47,palette[1]);sky.addColorStop(.48,palette[2]);sky.addColorStop(1,palette[3]);c.fillStyle=sky;c.fillRect(0,0,w,h);
   sceneEllipse(c,w*.76,h*.20,h*.045,h*.045,'#f8e3a0');
   for(let j=0;j<3;j++){let pts=[[0,h*.5]];for(let x=0;x<=w+10;x+=10)pts.push([x,h*(.34+j*.045)+Math.sin(x/w*12+j)*h*.035]);pts.push([w,h*.51]);scenePoly(c,pts,['#9ab9a4','#779c83','#557e67'][j])}
+  // Kenmerkende landschappen per visgebied.
+  if(kind==='rots'){
+   for(let i=0;i<9;i++){let x=(i/8)*w,y=h*(.40+noise(i,65)*.06),r=w*(.045+noise(i,66)*.04);
+    scenePoly(c,[[x-r,y],[x-r*.7,y-h*.09],[x-r*.15,y-h*.19],[x+r*.7,y-h*.11],[x+r,y]],'#727e80');
+    scenePoly(c,[[x-r*.7,y-h*.09],[x-r*.15,y-h*.19],[x+r*.7,y-h*.11],[x,y-h*.07]],'#a1a8a2')
+   }
+  }
+  if(kind==='jungle'){
+   for(let i=0;i<24;i++){let x=i*w/23,y=h*(.42+noise(i,63)*.035),ht=h*(.07+noise(i,64)*.19);
+    c.strokeStyle='#665e38';c.lineWidth=5;c.beginPath();c.moveTo(x,y);c.lineTo(x-5,y-ht);c.stroke();
+    for(let j=0;j<5;j++)sceneEllipse(c,x-5+Math.cos(j*1.26)*ht*.18,y-ht+Math.sin(j*1.26)*ht*.09,ht*.20,ht*.09,['#427b4b','#568f4d','#699e52'][j%3])
+   }
+  }
+  if(kind==='zee'){
+   for(let i=0;i<12;i++){let x=noise(i,61)*w,y=h*(.50+noise(i,62)*.42);
+    c.strokeStyle='#b8e4ed88';c.lineWidth=2;c.beginPath();c.arc(x,y,10+noise(i,63)*18,Math.PI,Math.PI*2);c.stroke()
+   }
+  }
   for(let j=0;j<70;j++){let x=noise(j,3)*w,y=h*(.5+noise(j,4)*.5),len=5+noise(j,5)*24;c.strokeStyle='#c1e0cf66';c.lineWidth=1.5;c.beginPath();c.moveTo(x,y);c.lineTo(x+len,y+Math.sin(t*.001+j)*2);c.stroke()}
-  let f=s.fishing,swimKeys=['fish','trout','carp',...(f.rod>=3?['salmon','eel']:[]),...(f.rod>=4?['goldfish']:[])];
+  if(kind==='zee'||kind==='jungle'||kind==='rots'){
+   for(let i=0;i<18;i++){let x=noise(i,71)*w,y=h*(.92+noise(i,72)*.08),ht=h*(.025+noise(i,73)*.07);
+    if(kind==='rots')scenePoly(c,[[x-ht*.5,y],[x-ht*.3,y-ht*.7],[x+ht*.2,y-ht],[x+ht*.6,y]],'#627b80');
+    else{c.strokeStyle=kind==='zee'?['#e49c87','#b48bc4','#e3b46e'][i%3]:'#589f69';c.lineWidth=3;
+     for(let j=-1;j<=1;j++){c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+j*ht*.35,y-ht*.4,x+j*ht*.45+Math.sin(t*.001+i)*3,y-ht*(1-Math.abs(j)*.25));c.stroke()}
+    }
+   }
+  }
+  let f=s.fishing,swimKeys=place[2];
   for(let i=0;i<swimKeys.length;i++){
    let phase=t*.00019+i*1.72,x=w*(.5+Math.sin(phase)*.40),y=h*(.73+(i%3)*.075)+Math.sin(t*.001+i)*h*.014;
    drawFish(c,swimKeys[i],x,y,Math.min(83,Math.max(33,w*.075))*(.8+(i%3)*.15),Math.cos(phase)>=0?1:-1,t+i*700,.70)
@@ -678,8 +800,14 @@ function drawScene(t){
   for(let i=0;i<24;i++){let x=noise(i,9)*w,y=h*(.98-((noise(i,10)+t*.000035)%1)*.43);sceneEllipse(c,x+Math.sin(t*.001+i)*5,y,1.8,1.8,'#c7e6d466')}
   if(f.boost>0)for(let i=0;i<20;i++){let x=w*.55+Math.sin(t*.001+i*2)*w*.15,y=h*(.54+noise(i,22)*.15);sceneEllipse(c,x,y,2,2,'#d7d47caa')}
   let bite=f.end>0&&f.end<=s.elapsed;
-  let bx=w*.57+Math.sin(t*.002)*3,by=h*.66+Math.sin(t*(bite ? .018 : .003))*(bite?8:3);
+  let pull=Math.min(1,(f.reel||0)/Math.max(1,reelTarget()));
+  let bx=w*(.57-.14*pull)+Math.sin(t*.002)*3,by=h*.66+Math.sin(t*(bite ? .018 : .003))*(bite?8:3);
   c.strokeStyle='#493e30';c.lineWidth=Math.max(3,h*.006);c.beginPath();c.moveTo(w*.05,h*.95);c.quadraticCurveTo(w*.23,h*.42,w*.43,h*.46);c.stroke();
+  if(bite&&f.catch){
+   let x=w*(.57-.14*pull)+Math.sin(t*.012)*w*.025,y=h*(.78-.36*pull)+Math.cos(t*.013)*h*.018;
+   drawFish(c,f.catch,x,y,Math.min(w*.16,125),Math.cos(t*.012)>0?1:-1,t,1);
+   c.strokeStyle='#e7e1bc';c.lineWidth=2;c.beginPath();c.moveTo(w*.43,h*.46);c.lineTo(x,y);c.stroke();
+  }
   if(s.fishing.end){c.strokeStyle='#e7e1bc';c.lineWidth=1.5;c.beginPath();c.moveTo(w*.43,h*.46);c.quadraticCurveTo(w*.51,h*.53,bx,by);c.stroke();sceneEllipse(c,bx,by,7,3,'#a4d5c6');sceneEllipse(c,bx,by-4,4,6,'#efca87');sceneEllipse(c,bx,by-8,4,3,'#d66a4d')}
   if(catchShow){
    if(Date.now()>catchShow.until){catchShow=null;$('catchBanner').hidden=true}
@@ -701,6 +829,7 @@ function drawScene(t){
  }
 }
 sceneCanvas.addEventListener('pointerup',e=>{
+ if(sceneMode==='fish'){let f=s.fishing;if(f.end&&f.end<=s.elapsed&&f.reel<reelTarget())fishAction();return}
  if(sceneMode!=='mine')return;let r=sceneCanvas.getBoundingClientRect(),x=(e.clientX-r.left)*CW/r.width,y=(e.clientY-r.top)*CH/r.height;
  let hit=sceneHits.find(a=>x>=a.x&&x<a.x+a.w&&y>=a.y&&y<a.y+a.h);if(hit)digTile(hit.i)
 });
